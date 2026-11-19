@@ -1,0 +1,79 @@
+---
+title: "Plot descriptions"
+---
+
+A plot description is a plot written as plain data. Another program can write one as JSON, and phiz compiles it to Vega-Lite with `Plot::fromJson()` or `Plot::fromArray()`. Framework uses descriptions to publish ggplot2 plots from R as live charts.
+
+```php
+use Phiz\Plot;
+
+$spec = Plot::fromJson($json)->toArray();
+```
+
+## Format
+
+A description is a JSON object. Its keys match phiz's methods.
+
+```json
+{
+  "phiz": 1,
+  "data": [{"flipper": 181, "mass": 3750, "species": "Adelie"}],
+  "aes": {"x": "flipper", "y": "mass", "color": "species"},
+  "layers": [
+    {"geom": "point", "alpha": 0.7},
+    {"geom": "smooth", "method": "lm"}
+  ],
+  "scales": {"y": {"name": "Body mass (g)", "format": ","}},
+  "labels": {"title": "Flipper length and body mass", "x": "Flipper length (mm)"},
+  "facet": {"type": "wrap", "facets": ["island"], "ncol": 3},
+  "coord": {"type": "cartesian", "ylim": [2500, 6500]},
+  "theme": {"preset": "minimal", "legendPosition": "bottom"},
+  "width": "container",
+  "height": 320,
+  "description": "Body mass against flipper length for 342 penguins."
+}
+```
+
+| Key | Holds | Method |
+| --- | --- | --- |
+| `phiz` | The format version, `1`. Required. | |
+| `data` | Rows (a list of objects) or columns (an object of equal-length lists). | `Plot::of()` |
+| `aes` | Mappings from aesthetics to fields. | `aes()` |
+| `layers` | Geoms in drawing order. | `point()`, `line()`, ... |
+| `scales` | Scale options per aesthetic. | `scale()` |
+| `labels` | Titles, the caption, and one title per aesthetic. | `labs()` |
+| `facet` | `{"type": "wrap", "facets": [...]}` or `{"type": "grid", "rows": ..., "cols": ...}`. | `facetWrap()`, `facetGrid()` |
+| `coord` | `type` (`cartesian`, `fixed`, or `polar`), its options, and `flip`. | `coordCartesian()`, `coordFixed()`, `coordPolar()`, `coordFlip()` |
+| `theme` | A `preset` and the named options of `theme()`. | `theme()` |
+| `width`, `height` | Pixels, or `"container"`. | `size()` |
+| `description` | The chart's accessible description. | `description()` |
+| `tooltip` | `true`, or a list of fields. | `tooltip()` |
+
+A mapping is a field name in phiz's shorthand, such as `"hwy"` or `"year:O"`. The object form `{"field": "Sepal.Length", "type": "quantitative"}` names a field exactly. Use it for names that contain dots, brackets, or a colon.
+
+A layer names its geom in `geom`. Its other keys are the named options of the Plot method of that name, such as `method` for `smooth` or `bins` for `histogram`. A layer can also set fixed visual properties: `alpha`, `color`, `fill`, `size`, `linewidth`, `linetype`, `shape`, and the drawing-only Vega-Lite mark properties listed in `Description::STYLE`. `aes`, `data`, and `inheritAes` work as they do in the methods.
+
+An annotation sets `"geom": "annotate"` and names what it draws in `annotate`. Positions may be `"-Inf"` or `"Inf"` to reach the panel's edges, as R writes infinite values in JSON.
+
+```json
+{"geom": "annotate", "annotate": "rect", "xmin": 200, "xmax": 210, "ymin": "-Inf", "ymax": "Inf", "alpha": 0.1}
+```
+
+## Safety
+
+A description holds data only. phiz refuses anything that would make the compiled chart load a resource or evaluate code:
+
+- raw Vega-Lite, through `raw()`, `layer()`, `transform()`, or a theme's `config`
+- Vega expressions, through `filter`, a string of scale `labels`, or a field calculation
+- data from a URL or a named runtime source
+- the keys `url`, `href`, `expr`, `signal`, `param`, `labelExpr`, `calculate`, and `filter` inside any option
+
+A server can therefore compile a description from any author. Errors name the place in the description, such as `layers[2].bins`.
+
+## Schema
+
+`schema/plot-description.schema.json` describes the format as JSON Schema (draft 7) for programs in other languages. It checks the shape of a description. phiz also checks each layer's options against its geom.
+
+## Statistics from another program
+
+A layer such as `smooth` or `histogram` computes its statistic in phiz. A program that has already computed the statistic can send the results as data instead. For example, R sends a fitted line as a `line` layer and its interval as a `ribbon` layer, each with its own `data`. The chart then shows the numbers R computed.

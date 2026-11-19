@@ -62,6 +62,24 @@ final class Plot extends Chart
         return new self(data: $data === null ? null : Data::from($data), aes: Aes::from($aes));
     }
 
+    /**
+     * A plot from a description: plain data that another program, such as R, can write. It holds only what phiz's
+     * methods say, never raw Vega-Lite, expressions, or URLs, so a description from anyone is safe to compile.
+     * See Description for the format.
+     *
+     * @param array<string, mixed> $description
+     */
+    public static function fromArray(array $description): self
+    {
+        return Description::toPlot($description);
+    }
+
+    /** A plot from a description written as JSON; see fromArray(). */
+    public static function fromJson(string $json): self
+    {
+        return Description::fromJson($json);
+    }
+
     // Mappings and data.
 
     /** Adds plot-wide aesthetic mappings: x, y, color, fill, size, shape, alpha, group, tooltip, label, ... */
