@@ -237,12 +237,12 @@ final class Description
         $type = $facet['type'] ?? null;
         unset($facet['type']);
         self::only($facet, match ($type) {
-            'wrap' => ['facets', 'ncol', 'nrow', 'scales', 'labeller'],
-            'grid' => ['rows', 'cols', 'scales', 'labeller'],
+            'wrap' => ['facets', 'ncol', 'nrow', 'scales', 'labeller', 'sort'],
+            'grid' => ['rows', 'cols', 'scales', 'labeller', 'sort'],
             default => throw self::error('facet.type', 'must be "wrap" or "grid".'),
         }, 'facet');
         foreach ($facet as $option => $value) {
-            $option === 'labeller' && is_array($value) ? self::levels($value, 'facet.labeller') : self::plain($value, "facet.{$option}");
+            in_array($option, ['labeller', 'sort'], true) && is_array($value) ? self::levels($value, "facet.{$option}") : self::plain($value, "facet.{$option}");
         }
 
         return self::call('facet', fn () => $type === 'wrap' ? $plot->facetWrap(...$facet) : $plot->facetGrid(...$facet));

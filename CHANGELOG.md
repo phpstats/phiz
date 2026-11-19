@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- A discrete y axis puts its first level at the bottom, as ggplot2 does, for every geom and for a discrete x turned by `coordFlip()`. Vega-Lite puts it at the top. `tile()` already did this; it now shares the rule. A plot that sets `scaleY(reverse:)` or sorts y keeps its own order.
+- `errorbar(width:)` is the caps' width in data units, as in ggplot2: on a discrete axis one level is one unit, so `width: 0.2` is a fifth of the distance between levels. It was the cap length in pixels. Dodged error bars keep Vega-Lite's caps.
+- `abline()` in a plot whose layers bring their own data, with no plot-level x field, spans the panel as ggplot2 draws it, clipped and without changing the scales. It works in facets.
+- `facetWrap(sort:)` and `facetGrid(sort:)` set the panels' order, as a factor's levels do in ggplot2. Plot descriptions take `sort` in `facet`.
+- Binned columns (`col()` with `xmin` and `xmax`) take an `order` mapping for their stacking order, as other columns do.
+
 ## v0.6.5
 
 - The plot description schema accepts a color scheme given by name, such as `"scheme": "plasma"`. phiz itself already did.

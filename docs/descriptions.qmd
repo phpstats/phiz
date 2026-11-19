@@ -42,7 +42,7 @@ A description is a JSON object. Its keys match phiz's methods.
 | `layers` | Geoms in drawing order. | `point()`, `line()`, ... |
 | `scales` | Scale options per aesthetic. | `scale()` |
 | `labels` | Titles, the caption, and one title per aesthetic. | `labs()` |
-| `facet` | `{"type": "wrap", "facets": [...]}` or `{"type": "grid", "rows": ..., "cols": ...}`. | `facetWrap()`, `facetGrid()` |
+| `facet` | `{"type": "wrap", "facets": [...]}` or `{"type": "grid", "rows": ..., "cols": ...}`, with an optional `sort` of the panels' values in order. | `facetWrap()`, `facetGrid()` |
 | `coord` | `type` (`cartesian`, `fixed`, or `polar`), its options, and `flip`. | `coordCartesian()`, `coordFixed()`, `coordPolar()`, `coordFlip()` |
 | `theme` | A `preset` and the named options of `theme()`. | `theme()` |
 | `width`, `height` | Pixels, or `"container"`. | `size()` |
@@ -77,3 +77,5 @@ A server can therefore compile a description from any author. Errors name the pl
 ## Statistics from another program
 
 A layer such as `smooth` or `histogram` computes its statistic in phiz. A program that has already computed the statistic can send the results as data instead. For example, R sends a fitted line as a `line` layer and its interval as a `ribbon` layer, each with its own `data`. The chart then shows the numbers R computed.
+
+An `abline` layer in such a description has no plot-level x field to span. It spans the panel instead, as ggplot2 draws it, without changing the scales.

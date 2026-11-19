@@ -51,7 +51,9 @@
         "y": {
             "field": "n",
             "type": "ordinal",
-            "sort": "descending"
+            "scale": {
+                "reverse": true
+            }
         },
         "color": {
             "field": "y",

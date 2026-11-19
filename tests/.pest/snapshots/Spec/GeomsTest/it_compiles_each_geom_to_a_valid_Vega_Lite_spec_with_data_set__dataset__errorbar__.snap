@@ -39,10 +39,8 @@
     "layer": [
         {
             "mark": {
-                "type": "errorbar",
-                "ticks": {
-                    "size": 6
-                }
+                "type": "rule",
+                "style": "phiz-interval"
             },
             "encoding": {
                 "x": {
@@ -62,6 +60,61 @@
                 },
                 "y2": {
                     "field": "hi"
+                }
+            }
+        },
+        {
+            "mark": {
+                "type": "tick",
+                "orient": "horizontal",
+                "size": {
+                    "expr": "6 * width / max(1, length(domain('x')))"
+                },
+                "opacity": 1,
+                "style": "phiz-interval"
+            },
+            "encoding": {
+                "x": {
+                    "field": "g",
+                    "type": "nominal",
+                    "axis": {
+                        "labelAngle": 0
+                    }
+                },
+                "y": {
+                    "field": "lo",
+                    "type": "quantitative",
+                    "title": "y",
+                    "scale": {
+                        "zero": false
+                    }
+                }
+            }
+        },
+        {
+            "mark": {
+                "type": "tick",
+                "orient": "horizontal",
+                "size": {
+                    "expr": "6 * width / max(1, length(domain('x')))"
+                },
+                "opacity": 1,
+                "style": "phiz-interval"
+            },
+            "encoding": {
+                "x": {
+                    "field": "g",
+                    "type": "nominal",
+                    "axis": {
+                        "labelAngle": 0
+                    }
+                },
+                "y": {
+                    "field": "hi",
+                    "type": "quantitative",
+                    "scale": {
+                        "zero": false
+                    }
                 }
             }
         },

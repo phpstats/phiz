@@ -89,6 +89,33 @@ $same = [
             'facet' => ['type' => 'grid', 'cols' => 'h', 'labeller' => 'both'], 'coord' => ['flip' => true]],
         fn () => Plot::of(sample())->aes(x: 'g', y: 'y')->boxplot()->facetGrid(cols: 'h', labeller: 'both')->coordFlip(),
     ],
+    'facet panels in a given order' => [
+        ['phiz' => 1, 'data' => sample(), 'aes' => ['x' => 'x', 'y' => 'y'], 'layers' => [['geom' => 'point']],
+            'facet' => ['type' => 'wrap', 'facets' => ['h'], 'sort' => ['q', 'p']]],
+        fn () => Plot::of(sample())->aes(x: 'x', y: 'y')->point()->facetWrap('h', sort: ['q', 'p']),
+    ],
+    'facet grid in a given order' => [
+        ['phiz' => 1, 'data' => sample(), 'aes' => ['x' => 'x', 'y' => 'y'], 'layers' => [['geom' => 'point']],
+            'facet' => ['type' => 'grid', 'rows' => 'h', 'cols' => 'g', 'sort' => ['g' => ['c', 'b', 'a']]]],
+        fn () => Plot::of(sample())->aes(x: 'x', y: 'y')->point()->facetGrid(rows: 'h', cols: 'g', sort: ['g' => ['c', 'b', 'a']]),
+    ],
+    'an abline across the panel, with layers that bring their own data' => [
+        ['phiz' => 1, 'layers' => [
+            ['geom' => 'point', 'data' => ['a' => [1, 2, 3], 'b' => [2, 4, 5]], 'aes' => ['x' => 'a', 'y' => 'b']],
+            ['geom' => 'abline', 'intercept' => 1, 'slope' => 1.5, 'linetype' => 'dashed'],
+        ]],
+        fn () => Plot::of(null)->point(aes(x: 'a', y: 'b'), data: ['a' => [1, 2, 3], 'b' => [2, 4, 5]])->abline(1, 1.5, linetype: 'dashed'),
+    ],
+    'error bars with caps in data units' => [
+        ['phiz' => 1, 'data' => sample(), 'aes' => ['x' => 'g', 'y' => 'y', 'ymin' => 'lo', 'ymax' => 'hi'], 'layers' => [['geom' => 'errorbar', 'width' => 0.2]]],
+        fn () => Plot::of(sample())->aes(x: 'g', y: 'y', ymin: 'lo', ymax: 'hi')->errorbar(width: 0.2),
+    ],
+    'binned columns stacked in a given order' => [
+        ['phiz' => 1, 'data' => ['lo' => [0, 0, 1, 1], 'hi' => [1, 1, 2, 2], 'n' => [3, 2, 4, 1], 'g' => ['a', 'b', 'a', 'b'], 'k' => [-1, -2, -1, -2]],
+            'aes' => ['xmin' => 'lo', 'xmax' => 'hi', 'y' => 'n', 'fill' => 'g', 'order' => 'k'], 'layers' => [['geom' => 'col']]],
+        fn () => Plot::of(['lo' => [0, 0, 1, 1], 'hi' => [1, 1, 2, 2], 'n' => [3, 2, 4, 1], 'g' => ['a', 'b', 'a', 'b'], 'k' => [-1, -2, -1, -2]])
+            ->aes(xmin: 'lo', xmax: 'hi', y: 'n', fill: 'g', order: 'k')->col(),
+    ],
     'fixed coordinates' => [
         ['phiz' => 1, 'data' => sample(), 'aes' => ['x' => 'x', 'y' => 'y'], 'layers' => [['geom' => 'point']], 'coord' => ['type' => 'fixed', 'ratio' => 0.5, 'xlim' => [0, 7]]],
         fn () => Plot::of(sample())->aes(x: 'x', y: 'y')->point()->coordFixed(0.5)->coordCartesian(xlim: [0, 7]),
@@ -158,4 +185,44 @@ it('names every geom a description can draw after a Plot method', function () {
     foreach (Description::GEOMS as $geom) {
         expect(method_exists(Plot::class, $geom))->toBeTrue($geom);
     }
+});
+
+it('puts the first level of a discrete y axis at the bottom, as ggplot2 does', function () {
+    $rows = [['g' => 'a', 'n' => 1], ['g' => 'b', 'n' => 2]];
+    expect(Plot::of($rows)->aes(x: 'n', y: 'g')->col()->toArray()['encoding']['y']['scale'])->toBe(['reverse' => true]);
+    // A discrete x turned by coordFlip() lands on y.
+    expect(Plot::of($rows)->aes(x: 'g', y: 'n')->col()->coordFlip()->toArray()['encoding']['y']['scale'])->toBe(['reverse' => true]);
+    expect(Plot::of($rows)->aes(x: 'g', y: 'n')->col()->toArray()['encoding']['x'])->not->toHaveKey('scale');
+    // A reversal the plot asks for itself is kept.
+    expect(Plot::of($rows)->aes(x: 'n', y: 'g')->col()->scaleY(reverse: false)->toArray()['encoding']['y']['scale'])->toBe(['reverse' => false]);
+});
+
+it('draws an abline without an x field across the panel, clipped, in every facet', function () {
+    $plot = Plot::fromArray(['phiz' => 1, 'layers' => [
+        ['geom' => 'point', 'data' => ['a' => [1, 2], 'b' => [2, 4], 'f' => ['p', 'q']], 'aes' => ['x' => 'a', 'y' => 'b']],
+        ['geom' => 'abline', 'intercept' => 0, 'slope' => 2],
+    ]]);
+    $rule = $plot->toArray()['layer'][1];
+    expect($rule['mark']['clip'])->toBeTrue()
+        ->and($rule['encoding']['x'])->toBe(['value' => 0])
+        ->and($rule['encoding']['x2'])->toBe(['value' => ['expr' => 'width']])
+        ->and($rule['encoding']['y2'])->toBe(['value' => ['expr' => "scale('y', 0 + 2 * invert('x', width))"]]);
+
+    $faceted = $plot->facetWrap('f')->toArray();
+    expect(json_encode($faceted['spec']['layer'][1]['encoding']))->toContain('child_width');
+    expect(vegaLiteErrors($faceted))->toBe([]);
+});
+
+it('sizes error bar caps from the scale: a fraction of a level, or data units on a numeric axis', function () {
+    $discrete = Plot::of(sample())->aes(x: 'g', y: 'y', ymin: 'lo', ymax: 'hi')->errorbar(width: 0.2)->toArray();
+    expect($discrete['layer'][1]['mark']['size'])->toBe(['expr' => "0.2 * width / max(1, length(domain('x')))"])
+        ->and($discrete['layer'][1]['mark']['orient'])->toBe('horizontal');
+    $numeric = Plot::of(sample())->aes(x: 'x', y: 'y', ymin: 'lo', ymax: 'hi')->errorbar(width: 0.5)->toArray();
+    expect($numeric['layer'][1]['mark']['size'])->toBe(['expr' => "abs(scale('x', 0.5) - scale('x', 0))"]);
+    expect(vegaLiteErrors($numeric))->toBe([]);
+});
+
+it('refuses a facet sort it cannot place', function () {
+    expect(fn () => Plot::of(sample())->point()->facetWrap(['g', 'h'], sort: ['a']))->toThrow(InvalidArgumentException::class, 'one facet field');
+    expect(fn () => Plot::of(sample())->point()->facetGrid(rows: 'h', sort: ['g' => ['a']]))->toThrow(InvalidArgumentException::class, 'not a facet field');
 });

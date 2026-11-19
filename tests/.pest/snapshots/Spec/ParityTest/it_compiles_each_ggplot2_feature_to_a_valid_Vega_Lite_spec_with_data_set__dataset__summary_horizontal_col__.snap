@@ -31,7 +31,10 @@
         },
         "y": {
             "field": "class",
-            "type": "nominal"
+            "type": "nominal",
+            "scale": {
+                "reverse": true
+            }
         }
     },
     "config": {

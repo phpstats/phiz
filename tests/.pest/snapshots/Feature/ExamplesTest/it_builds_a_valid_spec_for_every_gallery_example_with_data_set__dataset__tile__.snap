@@ -59,8 +59,10 @@
         "y": {
             "field": "cyl",
             "type": "nominal",
-            "sort": "descending",
-            "title": "Cylinders"
+            "title": "Cylinders",
+            "scale": {
+                "reverse": true
+            }
         },
         "color": {
             "field": "hwy",

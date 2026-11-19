@@ -53,7 +53,10 @@
         "y": {
             "field": "class",
             "type": "nominal",
-            "title": null
+            "title": null,
+            "scale": {
+                "reverse": true
+            }
         },
         "x": {
             "field": "hwy",

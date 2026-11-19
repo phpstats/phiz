@@ -43,7 +43,10 @@
     "encoding": {
         "y": {
             "field": "g",
-            "type": "nominal"
+            "type": "nominal",
+            "scale": {
+                "reverse": true
+            }
         },
         "x": {
             "field": "y",

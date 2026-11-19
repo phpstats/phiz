@@ -235,7 +235,7 @@ final class Geoms
         if ($c->has('xmin') && $c->has('xmax')) {
             // Precomputed bins: bars spanning [xmin, xmax] with height y, on a continuous x axis.
             $c->require('y');
-            $encoding = $c->encode(['xmin' => 'x', 'xmax' => 'x2', 'y' => 'y', 'fill' => 'color', 'color' => 'stroke', 'group' => 'detail'] + self::COMMON);
+            $encoding = $c->encode(['xmin' => 'x', 'xmax' => 'x2', 'y' => 'y', 'fill' => 'color', 'color' => 'stroke', 'group' => 'detail', 'order' => 'order'] + self::COMMON);
             $encoding['x']['bin'] = ['binned' => true];
             $encoding['x']['type'] = 'quantitative';
             if (! isset($encoding['x']['title']) && $c->has('x')) {
@@ -534,7 +534,11 @@ final class Geoms
 
     private static function errorbar(Context $c): array
     {
-        $encoding = self::ranged($c, self::rangeMap($c) + ['color' => 'color', 'group' => 'detail', 'detail' => 'detail'] + self::COMMON);
+        $map = self::rangeMap($c);
+        $encoding = self::ranged($c, $map + ['color' => 'color', 'group' => 'detail', 'detail' => 'detail'] + self::COMMON);
+        if ($c->param('width') !== null && $c->param('position') !== 'dodge') {
+            return self::cappedErrorbar($c, $encoding, isset($map['xmin']) ? 'y' : 'x', (float) $c->param('width'));
+        }
         $style = $c->layer->style;
         $mark = ['type' => 'errorbar', 'ticks' => true]; // Unmapped, its rule and ticks take config.errorbar's color.
         foreach (['color' => 'color', 'colour' => 'color', 'alpha' => 'opacity', 'opacity' => 'opacity', 'linewidth' => 'thickness', 'size' => 'thickness', 'width' => 'size'] as $from => $to) {
@@ -543,12 +547,47 @@ final class Geoms
                 unset($style[$from]);
             }
         }
-        if ($c->param('width') !== null) {
-            $mark['ticks'] = ['size' => $c->param('width')];
-        }
         $encoding = self::dodge($c, $encoding);
 
         return [['mark' => $mark + $style, 'encoding' => $encoding]];
+    }
+
+    /**
+     * Error bars whose caps are width wide in data units, as in ggplot2: on a discrete axis one level is one unit, so
+     * width 0.2 is a fifth of the distance between levels. The stem is a rule and each cap a tick sized in pixels
+     * from the scale. $category is the channel the bars stand on before coordFlip().
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function cappedErrorbar(Context $c, array $encoding, string $category, float $width): array
+    {
+        $value = $category === 'x' ? 'y' : 'x';
+        // coordFlip() swaps encodings but not mark properties, which name the screen axis.
+        $screen = ($category === 'x') !== $c->flipped ? 'x' : 'y';
+        $extent = self::panelSignal($c, $screen === 'x' ? 'width' : 'height');
+        $discrete = in_array($encoding[$category]['type'] ?? null, ['nominal', 'ordinal'], true);
+        $w = self::number($width);
+        $size = $discrete
+            ? "{$w} * {$extent} / max(1, length(domain('{$screen}')))"
+            : "abs(scale('{$screen}', {$w}) - scale('{$screen}', 0))";
+
+        $line = $c->mark('rule', 'line');
+        $themed = ! isset($line['color']) && self::intervalColor($c) ? ['style' => 'phiz-interval'] : [];
+        $stem = ['mark' => $line + $themed, 'encoding' => $encoding];
+        $tick = ['type' => 'tick', 'orient' => $screen === 'x' ? 'horizontal' : 'vertical', 'size' => ['expr' => $size]] + array_filter([
+            'color' => $line['color'] ?? null, 'opacity' => $line['opacity'] ?? 1, 'thickness' => $line['strokeWidth'] ?? null,
+        ], fn ($v) => $v !== null) + $themed;
+        $shared = array_diff_key($encoding, array_flip([$value, "{$value}2"]));
+        $caps = [];
+        foreach ([$value, "{$value}2"] as $end) {
+            $def = array_diff_key($encoding[$end], array_flip(['title'])) + ['type' => 'quantitative'];
+            if ($end === $value && isset($encoding[$value]['title'])) {
+                $def['title'] = $encoding[$value]['title'];
+            }
+            $caps[] = ['mark' => $tick, 'encoding' => $shared + [$value => $def]];
+        }
+
+        return [$stem, ...$caps];
     }
 
     private static function linerange(Context $c): array
@@ -624,10 +663,16 @@ final class Geoms
         return $layers;
     }
 
-    /** Straight lines y = intercept + slope * x across the range of the x data. */
+    /**
+     * Straight lines y = intercept + slope * x across the range of the x data. Without an x field (a plot whose layers
+     * each bring their own data, as plot descriptions do) each line spans the panel instead, as ggplot2 draws it,
+     * clipped to the panel and leaving the scales to the other layers.
+     */
     private static function abline(Context $c): array
     {
-        $c->require('x');
+        if (! $c->has('x')) {
+            return self::panelAbline($c);
+        }
         $x = $c->ref('x');
         $group = $c->facetFields === [] ? [] : array_map(Field::escape(...), $c->facetFields);
         $intercepts = (array) $c->param('intercept', 0);
@@ -648,6 +693,39 @@ final class Geoms
             $layers[] = ['transform' => $transform, 'mark' => $mark, 'encoding' => [
                 'x' => ['field' => '__x1', 'type' => 'quantitative', 'title' => $c->name('x')], 'x2' => ['field' => '__x2'],
                 'y' => ['field' => '__y1', 'type' => 'quantitative', 'title' => $c->name('y')], 'y2' => ['field' => '__y2'],
+            ] + $extra];
+        }
+
+        return $layers;
+    }
+
+    /** The panel's width or height signal: a facet's panels have their own, child_width and child_height. */
+    private static function panelSignal(Context $c, string $extent): string
+    {
+        return $c->facetFields === [] ? $extent : "child_{$extent}";
+    }
+
+    /** @return list<array<string, mixed>> */
+    private static function panelAbline(Context $c): array
+    {
+        $intercepts = (array) $c->param('intercept', 0);
+        $slopes = (array) $c->param('slope', 1);
+        if (count($intercepts) !== count($slopes)) {
+            throw new InvalidArgumentException('abline needs as many intercepts as slopes.');
+        }
+        $c->constant = true;
+        $extra = $c->encode(['color' => 'color', 'linetype' => 'strokeDash', 'size' => 'strokeWidth']);
+        // Pixel positions from the other layers' scales. The encoding is written before coordFlip() swaps x and y,
+        // while the expressions name the screen's scales, so a flipped line runs along the height.
+        [$across, $along, $extent] = $c->flipped ? ['y', 'x', 'height'] : ['x', 'y', 'width'];
+        $extent = self::panelSignal($c, $extent);
+        $mark = $c->mark('rule', 'line') + ['clip' => true];
+        $layers = [];
+        foreach (array_map(null, $intercepts, $slopes) as [$a, $b]) {
+            $at = fn (string $pixel) => ['value' => ['expr' => "scale('{$along}', ".self::number($a).' + '.self::number($b)." * invert('{$across}', {$pixel}))"]];
+            $layers[] = ['data' => ['values' => [new \stdClass]], 'mark' => $mark, 'encoding' => [
+                'x' => ['value' => 0], 'x2' => ['value' => ['expr' => $extent]], 'y' => $at('0'), 'y2' => $at($extent),
+                'description' => ['value' => 'y = '.self::number($a).' + '.self::number($b).'x'],
             ] + $extra];
         }
 
@@ -691,10 +769,6 @@ final class Geoms
             if (($c->fieldOf($axis)?->type === null) && $encoding[$axis]['type'] === 'quantitative') {
                 $encoding[$axis]['type'] = 'ordinal';
             }
-        }
-        // ggplot2 puts the first level at the bottom; Vega-Lite puts it at the top.
-        if (in_array($encoding['y']['type'], ['ordinal', 'nominal'], true) && ! array_key_exists('sort', $encoding['y'])) {
-            $encoding['y']['sort'] = 'descending';
         }
 
         return [['mark' => $c->mark('rect', 'filled'), 'encoding' => $encoding]];

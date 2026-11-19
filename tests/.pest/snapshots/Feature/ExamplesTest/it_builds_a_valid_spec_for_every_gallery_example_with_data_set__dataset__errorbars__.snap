@@ -27,10 +27,8 @@
     "layer": [
         {
             "mark": {
-                "type": "errorbar",
-                "ticks": {
-                    "size": 8
-                }
+                "type": "rule",
+                "style": "phiz-interval"
             },
             "encoding": {
                 "x": {
@@ -48,6 +46,58 @@
                 },
                 "y2": {
                     "field": "upper"
+                }
+            }
+        },
+        {
+            "mark": {
+                "type": "tick",
+                "orient": "horizontal",
+                "size": {
+                    "expr": "8 * width / max(1, length(domain('x')))"
+                },
+                "opacity": 1,
+                "style": "phiz-interval"
+            },
+            "encoding": {
+                "x": {
+                    "field": "class",
+                    "type": "nominal",
+                    "title": null
+                },
+                "y": {
+                    "field": "lower",
+                    "type": "quantitative",
+                    "title": "Mean highway mpg (95% CI)",
+                    "scale": {
+                        "zero": false
+                    }
+                }
+            }
+        },
+        {
+            "mark": {
+                "type": "tick",
+                "orient": "horizontal",
+                "size": {
+                    "expr": "8 * width / max(1, length(domain('x')))"
+                },
+                "opacity": 1,
+                "style": "phiz-interval"
+            },
+            "encoding": {
+                "x": {
+                    "field": "class",
+                    "type": "nominal",
+                    "title": null
+                },
+                "y": {
+                    "field": "upper",
+                    "type": "quantitative",
+                    "title": "Mean highway mpg (95% CI)",
+                    "scale": {
+                        "zero": false
+                    }
                 }
             }
         },

@@ -115,6 +115,7 @@ Geom arguments keep ggplot2's names, such as `bins`, `binwidth`, `method`, `span
 | `coord_fixed(ratio)`, `coord_equal()` | `coordFixed(ratio)` |
 | `coord_polar(theta = "y")` | `coordPolar(theta: 'y')` |
 | `facet_wrap(~f, ncol, scales)` | `facetWrap('f', ncol:, scales:)` |
+| `facet_wrap(~factor(f, levels = c("b", "a")))` | `facetWrap('f', sort: ['b', 'a'])` |
 | `facet_grid(r ~ c, labeller = label_both)` | `facetGrid(rows: 'r', cols: 'c', labeller: 'both')` |
 | `labeller = as_labeller(c(f = "Front"))` | `labeller: ['f' => 'Front']` |
 | `labs()`, `ggtitle()`, `xlab()`, `ylab()` | `labs()`, `title()`, and the functions of the same names |
@@ -130,6 +131,8 @@ Geom arguments keep ggplot2's names, such as `bins`, `binwidth`, `method`, `span
 ## Differences
 
 - **Sizes.** Point `size` is an area in square pixels, as in Vega-Lite, rather than a diameter in millimeters. The default is 30. `linewidth` is in pixels.
+- **Discrete y axes.** The first level sits at the bottom, as in ggplot2, which phiz sets by reversing the scale. `scaleY(reverse: false)` puts it at the top.
+- **Error bar caps.** `errorbar(width:)` is in data units, as in ggplot2. Dodged error bars use Vega-Lite's caps, which span the dodged band.
 - **Bins.** `bins:` is a maximum, and Vega-Lite rounds the boundaries. Use `binwidth:` and `boundary:` for exact bins.
 - **Limits.** `xlim()` and `ylim()` zoom without removing data. ggplot2 removes the data outside the limits, which changes statistics computed from it.
 - **Densities.** The default bandwidth is Vega-Lite's. `adjust:` multiplies R's `bw.nrd0`, so `adjust: 1` reproduces ggplot2's default.

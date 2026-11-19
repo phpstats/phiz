@@ -95,6 +95,7 @@ final class Compiler
                         $spec['mark'] += array_filter(['width' => $width, 'height' => $height], fn ($v) => $v !== null);
                     }
                 }
+                $spec['encoding'] = self::bottomUp($spec['encoding']);
             }
             unset($spec);
         }
@@ -632,6 +633,23 @@ final class Compiler
         return $spec;
     }
 
+    /**
+     * ggplot2 puts the first level of a discrete y axis at the bottom; Vega-Lite puts it at the top. A discrete y
+     * (including a discrete x that coordFlip() turned) reverses its scale, unless the plot sorts or reverses it.
+     */
+    private static function bottomUp(array $encoding): array
+    {
+        $def = $encoding['y'] ?? null;
+        if (! is_array($def) || array_is_list($def) || ! isset($def['field']) || ! in_array($def['type'] ?? null, ['nominal', 'ordinal'], true)
+            || isset($def['bin']) || isset($def['timeUnit']) || array_key_exists('sort', $def) || ($def['scale'] ?? []) === null
+            || array_key_exists('reverse', $def['scale'] ?? [])) {
+            return $encoding;
+        }
+        $encoding['y']['scale'] = ($def['scale'] ?? []) + ['reverse' => true];
+
+        return $encoding;
+    }
+
     private static function flip(array $encoding): array
     {
         $out = [];
@@ -891,6 +909,9 @@ final class Compiler
             }
             if ($header !== []) {
                 $out['header'] = $header;
+            }
+            if (isset($plot->facet['sort'][$field])) {
+                $out['sort'] = $plot->facet['sort'][$field];
             }
 
             return $out;

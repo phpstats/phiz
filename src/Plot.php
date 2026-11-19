@@ -616,28 +616,72 @@ final class Plot extends Chart
 
     /**
      * Small multiples wrapped into rows. scales: fixed, free, free_x, free_y. With several fields the panels are
-     * their combinations. labeller: 'both' labels panels "field: value", as ggplot2's label_both.
+     * their combinations. labeller: 'both' labels panels "field: value", as ggplot2's label_both. sort: the panels'
+     * values in order, as a factor's levels set them in ggplot2 (one facet field only); panels sort by value otherwise.
      *
      * @param array<string, mixed> $header Vega-Lite header properties for the panel labels.
+     * @param list<string|int|float|bool>|null $sort
      */
-    public function facetWrap(string|array $facets, ?int $ncol = null, ?int $nrow = null, string $scales = 'fixed', string|array $labeller = 'value', array $header = []): self
+    public function facetWrap(string|array $facets, ?int $ncol = null, ?int $nrow = null, string $scales = 'fixed', string|array $labeller = 'value', array $header = [], ?array $sort = null): self
     {
         $facets = (array) $facets;
         if ($facets === []) {
             throw new InvalidArgumentException('facetWrap needs a field.');
         }
+        if ($sort !== null && count($facets) > 1) {
+            throw new InvalidArgumentException('facetWrap sort orders the panels of one facet field.');
+        }
 
-        return $this->with(facet: ['type' => 'wrap', 'facets' => array_values($facets), 'ncol' => $ncol, 'nrow' => $nrow, 'scales' => $scales, 'labeller' => self::labeller($labeller), 'header' => $header]);
+        return $this->with(facet: ['type' => 'wrap', 'facets' => array_values($facets), 'ncol' => $ncol, 'nrow' => $nrow, 'scales' => $scales, 'labeller' => self::labeller($labeller), 'header' => $header, 'sort' => self::facetSort($sort, $facets)]);
     }
 
-    /** A grid of panels by rows and/or cols fields. */
-    public function facetGrid(?string $rows = null, ?string $cols = null, string $scales = 'fixed', string|array $labeller = 'value', array $header = []): self
+    /**
+     * A grid of panels by rows and/or cols fields. sort: each field's values in order, keyed by field, or a list for
+     * a grid with one field; panels sort by value otherwise.
+     *
+     * @param array<string, list<string|int|float|bool>>|list<string|int|float|bool>|null $sort
+     */
+    public function facetGrid(?string $rows = null, ?string $cols = null, string $scales = 'fixed', string|array $labeller = 'value', array $header = [], ?array $sort = null): self
     {
         if ($rows === null && $cols === null) {
             throw new InvalidArgumentException('facetGrid needs rows, cols, or both.');
         }
 
-        return $this->with(facet: ['type' => 'grid', 'rows' => $rows, 'cols' => $cols, 'scales' => $scales, 'labeller' => self::labeller($labeller), 'header' => $header]);
+        return $this->with(facet: ['type' => 'grid', 'rows' => $rows, 'cols' => $cols, 'scales' => $scales, 'labeller' => self::labeller($labeller), 'header' => $header, 'sort' => self::facetSort($sort, array_values(array_filter([$rows, $cols], fn ($f) => $f !== null)))]);
+    }
+
+    /**
+     * Panel orders keyed by field. A list applies to the only facet field.
+     *
+     * @param list<string> $fields
+     * @return array<string, list<mixed>>
+     */
+    private static function facetSort(?array $sort, array $fields): array
+    {
+        if ($sort === null || $sort === []) {
+            return [];
+        }
+        if (array_is_list($sort)) {
+            if (count($fields) !== 1) {
+                throw new InvalidArgumentException('A facet sort list needs one facet field; key the orders by field.');
+            }
+            $sort = [$fields[0] => $sort];
+        }
+        foreach ($sort as $field => $values) {
+            if (! in_array($field, $fields, true)) {
+                throw new InvalidArgumentException("facet sort names '{$field}', which is not a facet field.");
+            }
+            if (! is_array($values) || ! array_is_list($values)) {
+                throw new InvalidArgumentException("facet sort for '{$field}' must be a list of values.");
+            }
+            foreach ($values as $value) {
+                if (! is_scalar($value)) {
+                    throw new InvalidArgumentException("facet sort for '{$field}' must hold plain values.");
+                }
+            }
+        }
+
+        return $sort;
     }
 
     /**

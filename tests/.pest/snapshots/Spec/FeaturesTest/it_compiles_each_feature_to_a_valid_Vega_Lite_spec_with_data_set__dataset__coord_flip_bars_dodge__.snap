@@ -42,7 +42,10 @@
     "encoding": {
         "y": {
             "field": "g",
-            "type": "nominal"
+            "type": "nominal",
+            "scale": {
+                "reverse": true
+            }
         },
         "color": {
             "field": "h",

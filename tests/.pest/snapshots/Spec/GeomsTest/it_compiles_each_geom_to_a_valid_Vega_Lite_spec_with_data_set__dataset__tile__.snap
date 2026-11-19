@@ -52,7 +52,9 @@
         "y": {
             "field": "h",
             "type": "nominal",
-            "sort": "descending"
+            "scale": {
+                "reverse": true
+            }
         },
         "color": {
             "field": "y",
