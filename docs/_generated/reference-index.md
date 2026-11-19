@@ -3,6 +3,8 @@
 | Function | Method | Purpose |
 | --- | --- | --- |
 | [`ggplot()`](reference-plots.qmd#ggplot-function) | [`Plot::of()`](reference-plots.qmd#of) | A plot of rows, columns, a phibble Table, a Laravel Collection, or Data::url(...), with optional mappings. |
+|  | [`Plot::fromArray()`](reference-plots.qmd#from-array) | A plot from a description: plain data that another program, such as R, can write. |
+|  | [`Plot::fromJson()`](reference-plots.qmd#from-json) | A plot from a description written as JSON; see fromArray(). |
 |  | [`->aes()`](reference-plots.qmd#aes) | Adds plot-wide aesthetic mappings: x, y, color, fill, size, shape, alpha, group, tooltip, label, ... |
 |  | [`->data()`](reference-plots.qmd#data) | Replaces the plot's data with any supported input, keeping the mappings and layers. |
 |  | [`Data::from()`](reference-plots.qmd#data-from) | Wraps any supported input: rows, columns, a table, a collection, an iterable, or a Data object as given. |

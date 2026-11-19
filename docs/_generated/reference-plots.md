@@ -1,4 +1,4 @@
-**Construction:** [`Plot::of()`](#of)
+**Construction:** [`Plot::of()`](#of) · [`Plot::fromArray()`](#from-array) · [`Plot::fromJson()`](#from-json)
 
 **Mappings and data:** [`aes()`](#aes) · [`data()`](#data)
 
@@ -19,6 +19,22 @@ Plot::of(mixed $data = null, Aes|array|null $aes = null): Plot
 ```
 
 A plot of rows, columns, a phibble Table, a Laravel Collection, or Data::url(...), with optional mappings.
+
+### `Plot::fromArray()` {#from-array}
+
+```php
+Plot::fromArray(array $description): Plot
+```
+
+A plot from a description: plain data that another program, such as R, can write. It holds only what phiz's methods say, never raw Vega-Lite, expressions, or URLs, so a description from anyone is safe to compile. See Description for the format.
+
+### `Plot::fromJson()` {#from-json}
+
+```php
+Plot::fromJson(string $json): Plot
+```
+
+A plot from a description written as JSON; see fromArray().
 
 ## Mappings and data
 

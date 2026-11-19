@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.6.4
+
+### Plot descriptions
+
+- `Plot::fromArray()` and `Plot::fromJson()` build a plot from a description: the plot's data, mappings, layers, scales, labels, facets, coordinates, and theme as plain JSON. Another program, such as R, can write one. See [Plot descriptions](https://phiz.phpstats.org/docs/descriptions.html).
+- A description holds only data. phiz refuses raw Vega-Lite, Vega expressions, data from a URL, and the `url`, `href`, `expr`, and `signal` keys inside options, so a server can compile a description from any author. Errors name the place in the description, such as `layers[2].bins`.
+- `schema/plot-description.schema.json` describes the format as JSON Schema (draft 7).
+
 ## v0.6.3
 
 - `Contour::pretty()`, behind contour levels and binned-axis ticks, and the multivariate t fit behind `stat_ellipse(type: 't')` are reimplemented in a clean room: from specifications written from R's documentation, Kent, Tyler & Vardi (1994), MASS's documentation, and observed output, by an implementer who had not seen R's or MASS's source. Results are unchanged: they match R's `pretty()` on 11,564 random and edge-case ranges and ggplot2's ellipses on three datasets to 1e-13.

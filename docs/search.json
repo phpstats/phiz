@@ -81,7 +81,7 @@
     "href": "reference-plots.html",
     "title": "Plots and data API",
     "section": "",
-    "text": "A plot starts with Plot::of() or ggplot(), which take the data and optional mappings. The data can be rows, columns, a phibble table, a Laravel collection, or a Data source. Data and fields explains the forms data can take, and Large data explains when to bin in PHP with Bin.\nConstruction: Plot::of()\nMappings and data: aes() · data()\nData: Data::from() · Data::url() · Data::named() · $data-&gt;isInline() · $data-&gt;isEmpty() · $data-&gt;count() · $data-&gt;toSpec() · $data-&gt;fields() · $data-&gt;has() · $data-&gt;column() · $data-&gt;type() · $data-&gt;isTime() · $data-&gt;levels() · $data-&gt;withRows() · Data::value()\nDatasets: Datasets::mpg() · Datasets::mtcars() · Datasets::economics() · Datasets::faithful() · Datasets::load()\nBin: Bin::histogram() · Bin::grid() · Bin::hex() · Bin::lttb() · Bin::sample() · Bin::range() · Bin::values()\nFunctions: aes() · ggplot() · field() · factor() · calc() · expr()",
+    "text": "A plot starts with Plot::of() or ggplot(), which take the data and optional mappings. The data can be rows, columns, a phibble table, a Laravel collection, or a Data source. Data and fields explains the forms data can take, and Large data explains when to bin in PHP with Bin.\nConstruction: Plot::of() · Plot::fromArray() · Plot::fromJson()\nMappings and data: aes() · data()\nData: Data::from() · Data::url() · Data::named() · $data-&gt;isInline() · $data-&gt;isEmpty() · $data-&gt;count() · $data-&gt;toSpec() · $data-&gt;fields() · $data-&gt;has() · $data-&gt;column() · $data-&gt;type() · $data-&gt;isTime() · $data-&gt;levels() · $data-&gt;withRows() · Data::value()\nDatasets: Datasets::mpg() · Datasets::mtcars() · Datasets::economics() · Datasets::faithful() · Datasets::load()\nBin: Bin::histogram() · Bin::grid() · Bin::hex() · Bin::lttb() · Bin::sample() · Bin::range() · Bin::values()\nFunctions: aes() · ggplot() · field() · factor() · calc() · expr()",
     "crumbs": [
       "Functions and methods",
       "Plots and data API"
@@ -92,7 +92,7 @@
     "href": "reference-plots.html#construction",
     "title": "Plots and data API",
     "section": "Construction",
-    "text": "Construction\n\nPlot::of()\nPlot::of(mixed $data = null, Aes|array|null $aes = null): Plot\nA plot of rows, columns, a phibble Table, a Laravel Collection, or Data::url(…), with optional mappings.",
+    "text": "Construction\n\nPlot::of()\nPlot::of(mixed $data = null, Aes|array|null $aes = null): Plot\nA plot of rows, columns, a phibble Table, a Laravel Collection, or Data::url(…), with optional mappings.\n\n\nPlot::fromArray()\nPlot::fromArray(array $description): Plot\nA plot from a description: plain data that another program, such as R, can write. It holds only what phiz’s methods say, never raw Vega-Lite, expressions, or URLs, so a description from anyone is safe to compile. See Description for the format.\n\n\nPlot::fromJson()\nPlot::fromJson(string $json): Plot\nA plot from a description written as JSON; see fromArray().",
     "crumbs": [
       "Functions and methods",
       "Plots and data API"
@@ -605,69 +605,58 @@
     ]
   },
   {
-    "objectID": "data.html",
-    "href": "data.html",
-    "title": "Data and fields",
+    "objectID": "descriptions.html",
+    "href": "descriptions.html",
+    "title": "Plot descriptions",
     "section": "",
-    "text": "Plot::of() and each geom’s data: argument accept these inputs:\n\n\n\n\n\n\n\n\nInput\nExample\nWhere it lives\n\n\n\n\na list of rows\n[['x' =&gt; 1, 'y' =&gt; 2], ...]\nembedded in the specification\n\n\nequal-length columns\n['x' =&gt; [1, 2], 'y' =&gt; [2, 3]]\nembedded\n\n\na phibble table, or an object with toRows() or toColumns()\nDataFrame::fromRows($rows)\nembedded\n\n\na Laravel Collection, or an object with toArray()\nCar::all()\nembedded\n\n\nany iterable of array or object rows\na generator\nembedded\n\n\na URL\nData::url('cars.csv')\nfetched by the browser\n\n\na named data source\nData::named('live')\nsupplied by the page at runtime\n\n\n\nEmbedded values are converted for JSON:\n\n\n\n\n\n\n\nPHP value\nIn the specification\n\n\n\n\nDateTimeInterface\nan ISO 8601 string, read as temporal\n\n\na backed enum\nits value\n\n\na pure enum\nits case name\n\n\nNAN, INF, -INF\nnull, which Vega-Lite treats as missing\n\n\nphibble Time (phibble 0.6+)\nits number of seconds, read as quantitative\n\n\n\nA phibble Time axis is labeled the way R’s hms prints times, as scale_x_time() does in ggplot2:\n\nLabels look like 08:30:00, or -01:15:00 and 27:00:00 for durations.\nBreaks fall on whole seconds, minutes, hours, or days.\nscaleX(labels:) or scaleY(labels:) replaces the labels.\nTooltips show the number of seconds.\n\nuse Phiz\\Plot;\n\n$columns = [\n    'month' =&gt; ['2026-01-01', '2026-02-01', '2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01'],\n    'visits' =&gt; [1200, 1350, 1290, 1610, 1820, 1765],\n];\n\n$plot = Plot::of($columns)\n    -&gt;aes(x: 'month', y: 'visits')\n    -&gt;line()\n    -&gt;point(size: 50);",
+    "text": "A plot description is a plot written as plain data. Another program can write one as JSON, and phiz compiles it to Vega-Lite with Plot::fromJson() or Plot::fromArray(). Framework uses descriptions to publish ggplot2 plots from R as live charts.",
     "crumbs": [
       "Guides",
-      "Data and fields"
+      "Plot descriptions"
     ]
   },
   {
-    "objectID": "data.html#data-inputs",
-    "href": "data.html#data-inputs",
-    "title": "Data and fields",
-    "section": "",
-    "text": "Plot::of() and each geom’s data: argument accept these inputs:\n\n\n\n\n\n\n\n\nInput\nExample\nWhere it lives\n\n\n\n\na list of rows\n[['x' =&gt; 1, 'y' =&gt; 2], ...]\nembedded in the specification\n\n\nequal-length columns\n['x' =&gt; [1, 2], 'y' =&gt; [2, 3]]\nembedded\n\n\na phibble table, or an object with toRows() or toColumns()\nDataFrame::fromRows($rows)\nembedded\n\n\na Laravel Collection, or an object with toArray()\nCar::all()\nembedded\n\n\nany iterable of array or object rows\na generator\nembedded\n\n\na URL\nData::url('cars.csv')\nfetched by the browser\n\n\na named data source\nData::named('live')\nsupplied by the page at runtime\n\n\n\nEmbedded values are converted for JSON:\n\n\n\n\n\n\n\nPHP value\nIn the specification\n\n\n\n\nDateTimeInterface\nan ISO 8601 string, read as temporal\n\n\na backed enum\nits value\n\n\na pure enum\nits case name\n\n\nNAN, INF, -INF\nnull, which Vega-Lite treats as missing\n\n\nphibble Time (phibble 0.6+)\nits number of seconds, read as quantitative\n\n\n\nA phibble Time axis is labeled the way R’s hms prints times, as scale_x_time() does in ggplot2:\n\nLabels look like 08:30:00, or -01:15:00 and 27:00:00 for durations.\nBreaks fall on whole seconds, minutes, hours, or days.\nscaleX(labels:) or scaleY(labels:) replaces the labels.\nTooltips show the number of seconds.\n\nuse Phiz\\Plot;\n\n$columns = [\n    'month' =&gt; ['2026-01-01', '2026-02-01', '2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01'],\n    'visits' =&gt; [1200, 1350, 1290, 1610, 1820, 1765],\n];\n\n$plot = Plot::of($columns)\n    -&gt;aes(x: 'month', y: 'visits')\n    -&gt;line()\n    -&gt;point(size: 50);",
+    "objectID": "descriptions.html#format",
+    "href": "descriptions.html#format",
+    "title": "Plot descriptions",
+    "section": "Format",
+    "text": "Format\nA description is a JSON object. Its keys match phiz’s methods.\n{\n  \"phiz\": 1,\n  \"data\": [{\"flipper\": 181, \"mass\": 3750, \"species\": \"Adelie\"}],\n  \"aes\": {\"x\": \"flipper\", \"y\": \"mass\", \"color\": \"species\"},\n  \"layers\": [\n    {\"geom\": \"point\", \"alpha\": 0.7},\n    {\"geom\": \"smooth\", \"method\": \"lm\"}\n  ],\n  \"scales\": {\"y\": {\"name\": \"Body mass (g)\", \"format\": \",\"}},\n  \"labels\": {\"title\": \"Flipper length and body mass\", \"x\": \"Flipper length (mm)\"},\n  \"facet\": {\"type\": \"wrap\", \"facets\": [\"island\"], \"ncol\": 3},\n  \"coord\": {\"type\": \"cartesian\", \"ylim\": [2500, 6500]},\n  \"theme\": {\"preset\": \"minimal\", \"legendPosition\": \"bottom\"},\n  \"width\": \"container\",\n  \"height\": 320,\n  \"description\": \"Body mass against flipper length for 342 penguins.\"\n}\n\n\n\n\n\n\n\n\nKey\nHolds\nMethod\n\n\n\n\nphiz\nThe format version, 1. Required.\n\n\n\ndata\nRows (a list of objects) or columns (an object of equal-length lists).\nPlot::of()\n\n\naes\nMappings from aesthetics to fields.\naes()\n\n\nlayers\nGeoms in drawing order.\npoint(), line(), …\n\n\nscales\nScale options per aesthetic.\nscale()\n\n\nlabels\nTitles, the caption, and one title per aesthetic.\nlabs()\n\n\nfacet\n{\"type\": \"wrap\", \"facets\": [...]} or {\"type\": \"grid\", \"rows\": ..., \"cols\": ...}.\nfacetWrap(), facetGrid()\n\n\ncoord\ntype (cartesian, fixed, or polar), its options, and flip.\ncoordCartesian(), coordFixed(), coordPolar(), coordFlip()\n\n\ntheme\nA preset and the named options of theme().\ntheme()\n\n\nwidth, height\nPixels, or \"container\".\nsize()\n\n\ndescription\nThe chart’s accessible description.\ndescription()\n\n\ntooltip\ntrue, or a list of fields.\ntooltip()\n\n\n\nA mapping is a field name in phiz’s shorthand, such as \"hwy\" or \"year:O\". The object form {\"field\": \"Sepal.Length\", \"type\": \"quantitative\"} names a field exactly. Use it for names that contain dots, brackets, or a colon.\nA layer names its geom in geom. Its other keys are the named options of the Plot method of that name, such as method for smooth or bins for histogram. A layer can also set fixed visual properties: alpha, color, fill, size, linewidth, linetype, shape, and the drawing-only Vega-Lite mark properties listed in Description::STYLE. aes, data, and inheritAes work as they do in the methods.\nAn annotation sets \"geom\": \"annotate\" and names what it draws in annotate. Positions may be \"-Inf\" or \"Inf\" to reach the panel’s edges, as R writes infinite values in JSON.\n{\"geom\": \"annotate\", \"annotate\": \"rect\", \"xmin\": 200, \"xmax\": 210, \"ymin\": \"-Inf\", \"ymax\": \"Inf\", \"alpha\": 0.1}",
     "crumbs": [
       "Guides",
-      "Data and fields"
+      "Plot descriptions"
     ]
   },
   {
-    "objectID": "data.html#field-types",
-    "href": "data.html#field-types",
-    "title": "Data and fields",
-    "section": "Field types",
-    "text": "Field types\nVega-Lite needs a measurement type for every mapped field. phiz infers it from inline data:\n\nquantitative, when every non-null value is an integer or a float\ntemporal, when every value is an ISO date or date-time string\nnominal, otherwise\n\nA numeric code such as a cylinder count is quantitative by this rule. It gets a continuous color scale and gradient legend unless you mark it as categorical. Field shorthand sets the type explicitly with a suffix: :Q (quantitative), :N (nominal), :O (ordinal), or :T (temporal). factor('cyl') is the equivalent of R’s factor(cyl), and its levels: argument sets the order.\nuse Phiz\\Datasets;\nuse Phiz\\Plot;\n\nuse function Phiz\\factor;\n\n$plot = Plot::of(Datasets::mtcars())\n    -&gt;aes(x: 'wt', y: 'mpg', color: factor('cyl'), shape: 'am:N')\n    -&gt;point(size: 60)\n    -&gt;labs(color: 'Cylinders', shape: 'Manual');\n\nURL data cannot be inspected in PHP, so phiz assumes quantitative positions and nominal groupings. Use shorthand types for anything else.",
+    "objectID": "descriptions.html#safety",
+    "href": "descriptions.html#safety",
+    "title": "Plot descriptions",
+    "section": "Safety",
+    "text": "Safety\nA description holds data only. phiz refuses anything that would make the compiled chart load a resource or evaluate code:\n\nraw Vega-Lite, through raw(), layer(), transform(), or a theme’s config\nVega expressions, through filter, a string of scale labels, or a field calculation\ndata from a URL or a named runtime source\nthe keys url, href, expr, signal, param, labelExpr, calculate, and filter inside any option\n\nA server can therefore compile a description from any author. Errors name the place in the description, such as layers[2].bins.",
     "crumbs": [
       "Guides",
-      "Data and fields"
+      "Plot descriptions"
     ]
   },
   {
-    "objectID": "data.html#aggregates-and-time-units",
-    "href": "data.html#aggregates-and-time-units",
-    "title": "Data and fields",
-    "section": "Aggregates and time units",
-    "text": "Aggregates and time units\nShorthand also covers Vega-Lite’s aggregates and time units: 'mean(hwy)', 'count()', 'median(price)', 'year(date):O', and 'yearmonth(date)'. The aggregation runs in Vega-Lite, grouped by the other mapped fields.\nuse Phiz\\Datasets;\nuse Phiz\\Plot;\n\n$plot = Plot::of(Datasets::economics())\n    -&gt;aes(x: 'year(date):O', y: 'mean(psavert)')\n    -&gt;col(fill: '#4C78A8')\n    -&gt;labs(x: null, y: 'Mean personal savings rate (%)');",
+    "objectID": "descriptions.html#schema",
+    "href": "descriptions.html#schema",
+    "title": "Plot descriptions",
+    "section": "Schema",
+    "text": "Schema\nschema/plot-description.schema.json describes the format as JSON Schema (draft 7) for programs in other languages. It checks the shape of a description. phiz also checks each layer’s options against its geom.",
     "crumbs": [
       "Guides",
-      "Data and fields"
+      "Plot descriptions"
     ]
   },
   {
-    "objectID": "data.html#computed-fields",
-    "href": "data.html#computed-fields",
-    "title": "Data and fields",
-    "section": "Computed fields",
-    "text": "Computed fields\ncalc() maps an aesthetic to a field computed from a Vega expression. The expression refers to the row as datum.\nuse Phiz\\Datasets;\nuse Phiz\\Plot;\n\nuse function Phiz\\calc;\n\n$plot = Plot::of(Datasets::mpg())\n    -&gt;aes(x: 'cty', y: calc('datum.hwy - datum.cty', as: 'gap'))\n    -&gt;jitter(width: 0.3, height: 0.3, alpha: 0.5, seed: 1)\n    -&gt;labs(x: 'City mpg', y: 'Highway minus city mpg');",
+    "objectID": "descriptions.html#statistics-from-another-program",
+    "href": "descriptions.html#statistics-from-another-program",
+    "title": "Plot descriptions",
+    "section": "Statistics from another program",
+    "text": "Statistics from another program\nA layer such as smooth or histogram computes its statistic in phiz. A program that has already computed the statistic can send the results as data instead. For example, R sends a fitted line as a line layer and its interval as a ribbon layer, each with its own data. The chart then shows the numbers R computed.",
     "crumbs": [
       "Guides",
-      "Data and fields"
-    ]
-  },
-  {
-    "objectID": "data.html#field-definitions",
-    "href": "data.html#field-definitions",
-    "title": "Data and fields",
-    "section": "Field definitions",
-    "text": "Field definitions\nfield() builds a Field with any Vega-Lite field-definition property, such as field('date', timeUnit: 'month', title: 'Month') or field('term', sort: ['b', 'a', 'c']). A raw array is also accepted for any aesthetic and is used as given.\nField names containing dots or brackets, such as R’s Sepal.Length, are escaped automatically. Vega-Lite would otherwise read them as nested access.",
-    "crumbs": [
-      "Guides",
-      "Data and fields"
+      "Plot descriptions"
     ]
   },
   {
@@ -734,6 +723,72 @@
     "crumbs": [
       "Guides",
       "Dashboards with Livewire"
+    ]
+  },
+  {
+    "objectID": "data.html",
+    "href": "data.html",
+    "title": "Data and fields",
+    "section": "",
+    "text": "Plot::of() and each geom’s data: argument accept these inputs:\n\n\n\n\n\n\n\n\nInput\nExample\nWhere it lives\n\n\n\n\na list of rows\n[['x' =&gt; 1, 'y' =&gt; 2], ...]\nembedded in the specification\n\n\nequal-length columns\n['x' =&gt; [1, 2], 'y' =&gt; [2, 3]]\nembedded\n\n\na phibble table, or an object with toRows() or toColumns()\nDataFrame::fromRows($rows)\nembedded\n\n\na Laravel Collection, or an object with toArray()\nCar::all()\nembedded\n\n\nany iterable of array or object rows\na generator\nembedded\n\n\na URL\nData::url('cars.csv')\nfetched by the browser\n\n\na named data source\nData::named('live')\nsupplied by the page at runtime\n\n\n\nEmbedded values are converted for JSON:\n\n\n\n\n\n\n\nPHP value\nIn the specification\n\n\n\n\nDateTimeInterface\nan ISO 8601 string, read as temporal\n\n\na backed enum\nits value\n\n\na pure enum\nits case name\n\n\nNAN, INF, -INF\nnull, which Vega-Lite treats as missing\n\n\nphibble Time (phibble 0.6+)\nits number of seconds, read as quantitative\n\n\n\nA phibble Time axis is labeled the way R’s hms prints times, as scale_x_time() does in ggplot2:\n\nLabels look like 08:30:00, or -01:15:00 and 27:00:00 for durations.\nBreaks fall on whole seconds, minutes, hours, or days.\nscaleX(labels:) or scaleY(labels:) replaces the labels.\nTooltips show the number of seconds.\n\nuse Phiz\\Plot;\n\n$columns = [\n    'month' =&gt; ['2026-01-01', '2026-02-01', '2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01'],\n    'visits' =&gt; [1200, 1350, 1290, 1610, 1820, 1765],\n];\n\n$plot = Plot::of($columns)\n    -&gt;aes(x: 'month', y: 'visits')\n    -&gt;line()\n    -&gt;point(size: 50);",
+    "crumbs": [
+      "Guides",
+      "Data and fields"
+    ]
+  },
+  {
+    "objectID": "data.html#data-inputs",
+    "href": "data.html#data-inputs",
+    "title": "Data and fields",
+    "section": "",
+    "text": "Plot::of() and each geom’s data: argument accept these inputs:\n\n\n\n\n\n\n\n\nInput\nExample\nWhere it lives\n\n\n\n\na list of rows\n[['x' =&gt; 1, 'y' =&gt; 2], ...]\nembedded in the specification\n\n\nequal-length columns\n['x' =&gt; [1, 2], 'y' =&gt; [2, 3]]\nembedded\n\n\na phibble table, or an object with toRows() or toColumns()\nDataFrame::fromRows($rows)\nembedded\n\n\na Laravel Collection, or an object with toArray()\nCar::all()\nembedded\n\n\nany iterable of array or object rows\na generator\nembedded\n\n\na URL\nData::url('cars.csv')\nfetched by the browser\n\n\na named data source\nData::named('live')\nsupplied by the page at runtime\n\n\n\nEmbedded values are converted for JSON:\n\n\n\n\n\n\n\nPHP value\nIn the specification\n\n\n\n\nDateTimeInterface\nan ISO 8601 string, read as temporal\n\n\na backed enum\nits value\n\n\na pure enum\nits case name\n\n\nNAN, INF, -INF\nnull, which Vega-Lite treats as missing\n\n\nphibble Time (phibble 0.6+)\nits number of seconds, read as quantitative\n\n\n\nA phibble Time axis is labeled the way R’s hms prints times, as scale_x_time() does in ggplot2:\n\nLabels look like 08:30:00, or -01:15:00 and 27:00:00 for durations.\nBreaks fall on whole seconds, minutes, hours, or days.\nscaleX(labels:) or scaleY(labels:) replaces the labels.\nTooltips show the number of seconds.\n\nuse Phiz\\Plot;\n\n$columns = [\n    'month' =&gt; ['2026-01-01', '2026-02-01', '2026-03-01', '2026-04-01', '2026-05-01', '2026-06-01'],\n    'visits' =&gt; [1200, 1350, 1290, 1610, 1820, 1765],\n];\n\n$plot = Plot::of($columns)\n    -&gt;aes(x: 'month', y: 'visits')\n    -&gt;line()\n    -&gt;point(size: 50);",
+    "crumbs": [
+      "Guides",
+      "Data and fields"
+    ]
+  },
+  {
+    "objectID": "data.html#field-types",
+    "href": "data.html#field-types",
+    "title": "Data and fields",
+    "section": "Field types",
+    "text": "Field types\nVega-Lite needs a measurement type for every mapped field. phiz infers it from inline data:\n\nquantitative, when every non-null value is an integer or a float\ntemporal, when every value is an ISO date or date-time string\nnominal, otherwise\n\nA numeric code such as a cylinder count is quantitative by this rule. It gets a continuous color scale and gradient legend unless you mark it as categorical. Field shorthand sets the type explicitly with a suffix: :Q (quantitative), :N (nominal), :O (ordinal), or :T (temporal). factor('cyl') is the equivalent of R’s factor(cyl), and its levels: argument sets the order.\nuse Phiz\\Datasets;\nuse Phiz\\Plot;\n\nuse function Phiz\\factor;\n\n$plot = Plot::of(Datasets::mtcars())\n    -&gt;aes(x: 'wt', y: 'mpg', color: factor('cyl'), shape: 'am:N')\n    -&gt;point(size: 60)\n    -&gt;labs(color: 'Cylinders', shape: 'Manual');\n\nURL data cannot be inspected in PHP, so phiz assumes quantitative positions and nominal groupings. Use shorthand types for anything else.",
+    "crumbs": [
+      "Guides",
+      "Data and fields"
+    ]
+  },
+  {
+    "objectID": "data.html#aggregates-and-time-units",
+    "href": "data.html#aggregates-and-time-units",
+    "title": "Data and fields",
+    "section": "Aggregates and time units",
+    "text": "Aggregates and time units\nShorthand also covers Vega-Lite’s aggregates and time units: 'mean(hwy)', 'count()', 'median(price)', 'year(date):O', and 'yearmonth(date)'. The aggregation runs in Vega-Lite, grouped by the other mapped fields.\nuse Phiz\\Datasets;\nuse Phiz\\Plot;\n\n$plot = Plot::of(Datasets::economics())\n    -&gt;aes(x: 'year(date):O', y: 'mean(psavert)')\n    -&gt;col(fill: '#4C78A8')\n    -&gt;labs(x: null, y: 'Mean personal savings rate (%)');",
+    "crumbs": [
+      "Guides",
+      "Data and fields"
+    ]
+  },
+  {
+    "objectID": "data.html#computed-fields",
+    "href": "data.html#computed-fields",
+    "title": "Data and fields",
+    "section": "Computed fields",
+    "text": "Computed fields\ncalc() maps an aesthetic to a field computed from a Vega expression. The expression refers to the row as datum.\nuse Phiz\\Datasets;\nuse Phiz\\Plot;\n\nuse function Phiz\\calc;\n\n$plot = Plot::of(Datasets::mpg())\n    -&gt;aes(x: 'cty', y: calc('datum.hwy - datum.cty', as: 'gap'))\n    -&gt;jitter(width: 0.3, height: 0.3, alpha: 0.5, seed: 1)\n    -&gt;labs(x: 'City mpg', y: 'Highway minus city mpg');",
+    "crumbs": [
+      "Guides",
+      "Data and fields"
+    ]
+  },
+  {
+    "objectID": "data.html#field-definitions",
+    "href": "data.html#field-definitions",
+    "title": "Data and fields",
+    "section": "Field definitions",
+    "text": "Field definitions\nfield() builds a Field with any Vega-Lite field-definition property, such as field('date', timeUnit: 'month', title: 'Month') or field('term', sort: ['b', 'a', 'c']). A raw array is also accepted for any aesthetic and is used as given.\nField names containing dots or brackets, such as R’s Sepal.Length, are escaped automatically. Vega-Lite would otherwise read them as nested access.",
+    "crumbs": [
+      "Guides",
+      "Data and fields"
     ]
   },
   {
@@ -895,7 +950,7 @@
     "href": "functions.html#plots-and-data",
     "title": "Functions and methods",
     "section": "Plots and data",
-    "text": "Plots and data\n\n\n\nFunction\nMethod\nPurpose\n\n\n\n\nggplot()\nPlot::of()\nA plot of rows, columns, a phibble Table, a Laravel Collection, or Data::url(…), with optional mappings.\n\n\n\n-&gt;aes()\nAdds plot-wide aesthetic mappings: x, y, color, fill, size, shape, alpha, group, tooltip, label, …\n\n\n\n-&gt;data()\nReplaces the plot’s data with any supported input, keeping the mappings and layers.\n\n\n\nData::from()\nWraps any supported input: rows, columns, a table, a collection, an iterable, or a Data object as given.\n\n\n\nData::url()\nData that Vega-Lite fetches from a URL (CSV, TSV, JSON); types can’t be inferred, so use ‘field:Q’ shorthand.\n\n\n\nData::named()\nA named data source the page supplies at runtime (vega-embed’s view.data(name, rows)).\n\n\n\n$data-&gt;isInline()\nWhether the data is embedded, rather than a URL or a named source.\n\n\n\n$data-&gt;isEmpty()\nWhether inline data has no rows.\n\n\n\n$data-&gt;count()\nThe number of inline rows, without building them.\n\n\n\n$data-&gt;toSpec()\nThe Vega-Lite data definition: values, a url, or a name.\n\n\n\n$data-&gt;fields()\nThe field names of inline data, in first-seen order.\n\n\n\n$data-&gt;has()\nWhether inline data has the field.\n\n\n\n$data-&gt;column()\nA field’s values, JSON-safe, read from the table or columns without building rows.\n\n\n\n$data-&gt;type()\nThe Vega-Lite measurement type of a field: quantitative when every non-null value is a number, temporal when every value is an ISO date string, nominal otherwise.\n\n\n\n$data-&gt;isTime()\nWhether a field held phibble times, which are plotted as seconds on a continuous scale, as ggplot2 plots hms.\n\n\n\n$data-&gt;levels()\nDistinct non-null values of a field in first-seen order.\n\n\n\n$data-&gt;withRows()\nNew inline data holding the given rows.\n\n\n\nData::value()\nOne value made JSON-safe: non-finite floats become null, dates ISO 8601 strings, phibble times seconds, enums their values or case names, and Stringable objects strings.\n\n\n\nDatasets::mpg()\nggplot2’s mpg: 234 cars from 1999 and 2008 with displacement (displ, liters), city and highway mpg (cty, hwy), drive (drv), and class.\n\n\n\nDatasets::mtcars()\nR’s mtcars: 32 cars with mpg, cylinders (cyl), weight (wt, 1,000 lb), horsepower (hp), transmission (am, 1 manual), and the model name.\n\n\n\nDatasets::economics()\nggplot2’s economics: 574 monthly US rows from 1967 with date, pce ($bn), pop (thousands), psavert (%), uempmed (weeks), and unemploy (thousands).\n\n\n\nDatasets::faithful()\nR’s faithful: 272 Old Faithful eruptions with their length (eruptions) and the wait before them (waiting), in minutes.\n\n\n\nDatasets::load()\nA bundled dataset by name, from resources/data/{name}.csv, cached after the first load; an unknown name throws.\n\n\n\nBin::histogram()\nEqual-width bins of x: rows with x0, x1, count, and density (count / (n * width)), per group.\n\n\n\nBin::grid()\nCounts in a grid of x-by-y rectangles: rows with x_start, x_end, y_start, y_end (named after the fields) and count.\n\n\n\nBin::hex()\nCounts in a hexagonal grid, as ggplot2’s geom_hex: rows with the hexagon centers (under the x and y names) and count. bins hexagons span the x range; aspect (height / width of the panel in pixels) keeps them regular on screen.\n\n\n\nBin::lttb()\nDownsamples a line to about $threshold points with Largest-Triangle-Three-Buckets, which keeps the visual shape (peaks and troughs).\n\n\n\nBin::sample()\nA uniform random sample of n rows (reservoir sampling, one pass), reproducible with a seed.\n\n\n\nBin::range()\nThe [min, max] of a numeric field, padded when every value is equal.\n\n\n\nBin::values()\nThe values of the named fields, one list per record.\n\n\naes()\n\nAesthetic mappings: aes(x: ‘displ’, y: ‘hwy’, color: ‘class’).\n\n\nfield()\n\nA field with an explicit type or other Vega-Lite field-definition properties.\n\n\nfactor()\n\nA field treated as discrete categories, like R’s factor(cyl).\n\n\ncalc()\n\nA field computed from a Vega expression: calc(‘datum.hwy - datum.cty’, as: ‘gap’).\n\n\nexpr()\n\nA Vega expression, such as a slider parameter’s name.",
+    "text": "Plots and data\n\n\n\nFunction\nMethod\nPurpose\n\n\n\n\nggplot()\nPlot::of()\nA plot of rows, columns, a phibble Table, a Laravel Collection, or Data::url(…), with optional mappings.\n\n\n\nPlot::fromArray()\nA plot from a description: plain data that another program, such as R, can write.\n\n\n\nPlot::fromJson()\nA plot from a description written as JSON; see fromArray().\n\n\n\n-&gt;aes()\nAdds plot-wide aesthetic mappings: x, y, color, fill, size, shape, alpha, group, tooltip, label, …\n\n\n\n-&gt;data()\nReplaces the plot’s data with any supported input, keeping the mappings and layers.\n\n\n\nData::from()\nWraps any supported input: rows, columns, a table, a collection, an iterable, or a Data object as given.\n\n\n\nData::url()\nData that Vega-Lite fetches from a URL (CSV, TSV, JSON); types can’t be inferred, so use ‘field:Q’ shorthand.\n\n\n\nData::named()\nA named data source the page supplies at runtime (vega-embed’s view.data(name, rows)).\n\n\n\n$data-&gt;isInline()\nWhether the data is embedded, rather than a URL or a named source.\n\n\n\n$data-&gt;isEmpty()\nWhether inline data has no rows.\n\n\n\n$data-&gt;count()\nThe number of inline rows, without building them.\n\n\n\n$data-&gt;toSpec()\nThe Vega-Lite data definition: values, a url, or a name.\n\n\n\n$data-&gt;fields()\nThe field names of inline data, in first-seen order.\n\n\n\n$data-&gt;has()\nWhether inline data has the field.\n\n\n\n$data-&gt;column()\nA field’s values, JSON-safe, read from the table or columns without building rows.\n\n\n\n$data-&gt;type()\nThe Vega-Lite measurement type of a field: quantitative when every non-null value is a number, temporal when every value is an ISO date string, nominal otherwise.\n\n\n\n$data-&gt;isTime()\nWhether a field held phibble times, which are plotted as seconds on a continuous scale, as ggplot2 plots hms.\n\n\n\n$data-&gt;levels()\nDistinct non-null values of a field in first-seen order.\n\n\n\n$data-&gt;withRows()\nNew inline data holding the given rows.\n\n\n\nData::value()\nOne value made JSON-safe: non-finite floats become null, dates ISO 8601 strings, phibble times seconds, enums their values or case names, and Stringable objects strings.\n\n\n\nDatasets::mpg()\nggplot2’s mpg: 234 cars from 1999 and 2008 with displacement (displ, liters), city and highway mpg (cty, hwy), drive (drv), and class.\n\n\n\nDatasets::mtcars()\nR’s mtcars: 32 cars with mpg, cylinders (cyl), weight (wt, 1,000 lb), horsepower (hp), transmission (am, 1 manual), and the model name.\n\n\n\nDatasets::economics()\nggplot2’s economics: 574 monthly US rows from 1967 with date, pce ($bn), pop (thousands), psavert (%), uempmed (weeks), and unemploy (thousands).\n\n\n\nDatasets::faithful()\nR’s faithful: 272 Old Faithful eruptions with their length (eruptions) and the wait before them (waiting), in minutes.\n\n\n\nDatasets::load()\nA bundled dataset by name, from resources/data/{name}.csv, cached after the first load; an unknown name throws.\n\n\n\nBin::histogram()\nEqual-width bins of x: rows with x0, x1, count, and density (count / (n * width)), per group.\n\n\n\nBin::grid()\nCounts in a grid of x-by-y rectangles: rows with x_start, x_end, y_start, y_end (named after the fields) and count.\n\n\n\nBin::hex()\nCounts in a hexagonal grid, as ggplot2’s geom_hex: rows with the hexagon centers (under the x and y names) and count. bins hexagons span the x range; aspect (height / width of the panel in pixels) keeps them regular on screen.\n\n\n\nBin::lttb()\nDownsamples a line to about $threshold points with Largest-Triangle-Three-Buckets, which keeps the visual shape (peaks and troughs).\n\n\n\nBin::sample()\nA uniform random sample of n rows (reservoir sampling, one pass), reproducible with a seed.\n\n\n\nBin::range()\nThe [min, max] of a numeric field, padded when every value is equal.\n\n\n\nBin::values()\nThe values of the named fields, one list per record.\n\n\naes()\n\nAesthetic mappings: aes(x: ‘displ’, y: ‘hwy’, color: ‘class’).\n\n\nfield()\n\nA field with an explicit type or other Vega-Lite field-definition properties.\n\n\nfactor()\n\nA field treated as discrete categories, like R’s factor(cyl).\n\n\ncalc()\n\nA field computed from a Vega expression: calc(‘datum.hwy - datum.cty’, as: ‘gap’).\n\n\nexpr()\n\nA Vega expression, such as a slider parameter’s name.",
     "crumbs": [
       "Functions and methods",
       "Functions and methods"
