@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.6.5
+
+- The plot description schema accepts a color scheme given by name, such as `"scheme": "plasma"`. phiz itself already did.
+
 ## v0.6.4
 
 ### Plot descriptions

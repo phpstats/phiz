@@ -59,12 +59,14 @@ $same = [
         ['phiz' => 1, 'data' => sample(), 'aes' => ['x' => 'x', 'y' => 'y', 'color' => 'g'], 'layers' => [['geom' => 'point']], 'scales' => [
             'x' => ['type' => 'log', 'breaks' => [1, 2, 5], 'labels' => ['one', 'two', 'five'], 'name' => 'x (log)'],
             'y' => ['domain' => [0, 10], 'format' => '.1f'],
+            'fill' => ['scheme' => 'plasma'],
             'colour' => ['values' => ['a' => '#E41A1C', 'b' => '#377EB8', 'c' => '#4DAF4A'], 'name' => 'Group'],
             'shape' => ['guide' => 'none'],
         ]],
         fn () => Plot::of(sample())->aes(x: 'x', y: 'y', color: 'g')->point()
             ->scaleX(type: 'log', breaks: [1, 2, 5], labels: ['one', 'two', 'five'], name: 'x (log)')
             ->scaleY(domain: [0, 10], format: '.1f')
+            ->scaleFill(scheme: 'plasma')
             ->scaleColor(values: ['a' => '#E41A1C', 'b' => '#377EB8', 'c' => '#4DAF4A'], name: 'Group')
             ->scaleShape(guide: false),
     ],
