@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.6
 
 - A discrete y axis puts its first level at the bottom, as ggplot2 does, for every geom and for a discrete x turned by `coordFlip()`. Vega-Lite puts it at the top. `tile()` already did this; it now shares the rule. A plot that sets `scaleY(reverse:)` or sorts y keeps its own order.
 - `errorbar(width:)` is the caps' width in data units, as in ggplot2: on a discrete axis one level is one unit, so `width: 0.2` is a fifth of the distance between levels. It was the cap length in pixels. Dodged error bars keep Vega-Lite's caps.
