@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- A faceted chart fits its container in the browser. Vega-Lite gives facet panels a fixed width, so a three-panel chart overflowed a narrow page and its last panel was cut off. The loader now shares the width among the panels, drops columns of a `facetWrap()` on a narrow container, keeps panels near square, and redraws when the width changes. Facets inside a stack or with a caption fit too. A panel width set in pixels is kept, and `['fit' => false]` turns fitting off. See [Rendering](https://phiz.phpstats.org/docs/rendering.html#in-the-browser).
+- On a dark page, a literal grey, black, or white color on a layer becomes the dark text color at the opacity that keeps its light-page contrast. A `grey90` band drew as a bright slab and black text vanished. Colors with a hue, scales, and schemes are unchanged, as are light pages and `theme('dark')` charts.
+- Both rules match framework-embed's, so a chart looks the same in phiz's pages, Framework Cloud, and framework-embed.
+
 ## v0.6.7
 
 - An annotation in a faceted plot whose layers bring their own data, as R's plot descriptions do, draws in every panel. It read the faceted rows before and drew nothing. Edge-to-edge bands such as `annotate('rect', xmin: -INF, xmax: INF, ...)` now work in facets.
