@@ -129,7 +129,7 @@ final class Compiler
         }
 
         if ($plot->facet !== null) {
-            $spec += self::facet($plot, $data) + ['spec' => $size + $unit];
+            $spec += self::facet($plot, $data, $topData) + ['spec' => $size + $unit];
             $resolve = self::resolve($plot->facet['scales'] ?? 'fixed', $plot->flip);
             if ($resolve !== null) {
                 $spec['resolve'] = $resolve;
@@ -687,7 +687,14 @@ final class Compiler
                     $layers[] = $spec;
                     continue;
                 }
-                if ($tagged !== []) {
+                if ($tagged !== [] && $context->constant) {
+                    // Annotations carry their own rows into every panel, so they never read the shared, faceted rows.
+                    if ($context->computed !== null) {
+                        $spec = ['data' => ['values' => $context->computed]] + $spec;
+                    } elseif ($context->layer->data !== null) {
+                        $spec = ['data' => $context->layer->data->toSpec()] + $spec;
+                    }
+                } elseif ($tagged !== []) {
                     $filter = isset($tagged[$u]) ? 'datum.__layer === '.$u : '!isValid(datum.__layer)';
                     $spec = ['transform' => [['filter' => $filter], ...($spec['transform'] ?? [])]] + $spec;
                 } elseif ($context->computed !== null) {
@@ -887,7 +894,8 @@ final class Compiler
         return [['calculate' => implode(" + ', ' + ", $parts), 'as' => '__facet']];
     }
 
-    private static function facet(Plot $plot, Data $data): array
+    /** @param array<string, mixed>|null $topData The data the facet splits, when it differs from the plot's own. */
+    private static function facet(Plot $plot, Data $data, ?array $topData = null): array
     {
         $facet = $plot->facet;
         $header = $facet['header'] ?? [];
@@ -920,7 +928,9 @@ final class Compiler
             $field = count($facet['facets']) === 1 ? $facet['facets'][0] : '__facet';
             $out = ['facet' => $def($field)];
             $columns = $facet['ncol'];
-            $panels = $data->isInline() ? self::combinations($data, $facet['facets']) : null;
+            // Layers with their own rows are unioned into the facet's data, so count the panels there.
+            $split = isset($topData['values']) && is_array($topData['values']) ? Data::from($topData['values']) : $data;
+            $panels = $split->isInline() ? self::combinations($split, $facet['facets']) : null;
             if ($columns === null && $facet['nrow'] !== null && $panels !== null) {
                 $columns = max(1, (int) ceil($panels / $facet['nrow']));
             }

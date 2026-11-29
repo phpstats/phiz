@@ -226,3 +226,18 @@ it('refuses a facet sort it cannot place', function () {
     expect(fn () => Plot::of(sample())->point()->facetWrap(['g', 'h'], sort: ['a']))->toThrow(InvalidArgumentException::class, 'one facet field');
     expect(fn () => Plot::of(sample())->point()->facetGrid(rows: 'h', sort: ['g' => ['a']]))->toThrow(InvalidArgumentException::class, 'not a facet field');
 });
+
+it('draws an edge-to-edge annotation in every facet when the layers carry their own data, as R writes them', function () {
+    $plot = Plot::fromArray(['phiz' => 1, 'facet' => ['type' => 'wrap', 'facets' => ['f']], 'layers' => [
+        ['geom' => 'annotate', 'annotate' => 'rect', 'xmin' => '-Inf', 'xmax' => 'Inf', 'ymin' => -1, 'ymax' => 1, 'fill' => '#E5E5E5'],
+        ['geom' => 'line', 'data' => ['a' => [1, 2, 1, 2, 1, 2], 'b' => [0, 1, 1, 0, 2, 2], 'f' => ['p', 'p', 'q', 'q', 'r', 'r']], 'aes' => ['x' => 'a', 'y' => 'b']],
+    ]]);
+    $spec = $plot->toArray();
+    $band = $spec['spec']['layer'][0];
+    expect($band['data']['values'])->toHaveCount(1)
+        ->and($band)->not->toHaveKey('transform')
+        ->and($spec['spec']['layer'][1]['transform'][0]['filter'])->toBe('datum.__layer === 1');
+    // Three panels, counted from the layer's rows: the plot itself has none.
+    expect($spec['columns'])->toBe(2);
+    expect(vegaLiteErrors($spec))->toBe([]);
+});
