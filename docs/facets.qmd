@@ -14,7 +14,7 @@ title: "Facets and composition"
 
 {{< include _generated/facet-grid.md >}}
 
-`size()` sets the size of each panel when a plot is faceted. Reference lines and `curve()` layers appear in every panel.
+`size()` sets the size of each panel when a plot is faceted. In the browser, a faceted plot without a panel width fits its container: the panels share the width, and a narrow container gets fewer columns ([Rendering](rendering.qmd#in-the-browser)). Reference lines and `curve()` layers appear in every panel.
 
 ## Composition
 
