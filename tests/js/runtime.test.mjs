@@ -8,7 +8,8 @@ import vm from 'node:vm';
 
 // A small stand-in for the DOM: enough for phiz.js to load, find its containers, and draw into them.
 class FakeElement {
-    constructor(tag) { this.tagName = tag; this.attributes = {}; this.children = []; this.parentNode = null; this.textContent = ''; this.clientWidth = 0; this.listeners = {}; this.isConnected = true; }
+    constructor(tag) { this.tagName = tag; this.attributes = {}; this.children = []; this.parentNode = null; this.textContent = ''; this.clientWidth = 0; this.listeners = {}; this.isConnected = true; this.nodeType = 1; this.background = 'rgba(0, 0, 0, 0)'; }
+    get parentElement() { return this.parentNode; }
     get classList() { return { contains: (name) => (this.attributes.class || '').split(' ').includes(name) }; }
     getAttribute(name) { return name in this.attributes ? this.attributes[name] : null; }
     setAttribute(name, value) { this.attributes[name] = String(value); }
@@ -32,9 +33,10 @@ class FakeElement {
     getBoundingClientRect() { return { width: this.drawnWidth || 0, height: 300 }; }
 }
 
-function load({ dark = false } = {}) {
+function load({ dark = false, background = null } = {}) {
     const root = new FakeElement('html');
     if (dark) root.setAttribute('class', 'dark');
+    if (background) root.background = background;
     const observed = [];
     const window = {
         matchMedia: () => ({ matches: false, addEventListener() {} }),
@@ -47,6 +49,7 @@ function load({ dark = false } = {}) {
         isFinite, parseFloat, parseInt,
         MutationObserver: class { observe() {} },
         ResizeObserver: window.ResizeObserver,
+        getComputedStyle: (el) => ({ backgroundColor: el.background }),
         CustomEvent: class { constructor(type, init) { this.type = type; this.detail = init.detail; } },
     };
     vm.createContext(context);
@@ -56,7 +59,7 @@ function load({ dark = false } = {}) {
 
 const { Phiz } = load();
 const { FIT, facetLayout, fitPlan, fittedSpec, heightFor, fitChart } = Phiz.fit;
-const { greyLevel, darkGrey, darkLiteralColors } = Phiz.colors;
+const { greyLevel, darkGrey, darkLiteralColors, pageBackground } = Phiz.colors;
 // Values cross the vm boundary; compare their JSON.
 const same = (actual, expected) => assert.deepEqual(JSON.parse(JSON.stringify(actual)), expected);
 const has = (actual, expected) => { for (const [k, v] of Object.entries(expected)) same(actual[k], v); };
@@ -213,6 +216,7 @@ test('falls back to the spec as given when a fitted drawing fails', async () => 
 });
 
 const FG = 'rgba(230, 230, 230, 1)';
+const BG = 'rgb(20, 20, 20)';
 
 test('reads grey levels from hex, rgb(), hsl(), and CSS names', () => {
     same(greyLevel('#E5E5E5'), { level: 229, alpha: 1 });
@@ -242,6 +246,52 @@ test('a dark grey keeps its light-page contrast in the foreground color', () => 
     assert.equal(darkGrey('#3366FF', FG), '#3366FF');
     assert.equal(darkGrey('steelblue', FG), 'steelblue');
     assert.equal(darkGrey('black', 'not a color'), 'black');
+});
+
+test('a dark grey mixes the page background toward the foreground when the background is known', () => {
+    assert.equal(darkGrey('#FFFFFF', FG, BG), 'rgba(20, 20, 20, 1)');
+    assert.equal(darkGrey('black', FG, BG), 'rgba(230, 230, 230, 1)');
+    assert.equal(darkGrey('#E5E5E5', FG, BG), 'rgba(41, 41, 41, 1)');
+    assert.equal(darkGrey('#808080', '#e4e4e7', 'rgb(24, 24, 27)'), 'rgba(126, 126, 129, 1)');
+    assert.equal(darkGrey('rgba(0, 0, 0, 0.5)', FG, BG), 'rgba(230, 230, 230, 0.5)');
+    // A foreground with alpha is laid over the background first.
+    assert.equal(darkGrey('#000', [230, 230, 230, 0.5], [20, 20, 20]), 'rgba(125, 125, 125, 1)');
+    assert.equal(darkGrey('#3366FF', FG, BG), '#3366FF');
+    for (const background of [null, undefined, 'transparent', 'rgba(0, 0, 0, 0)', 'not a color']) {
+        assert.equal(darkGrey('#E5E5E5', FG, background), 'rgba(230, 230, 230, 0.102)', String(background));
+    }
+});
+
+test('keeps pie separators as gaps and white labels readable in the background color', () => {
+    const pie = { mark: { type: 'arc', stroke: '#FFFFFF', strokeWidth: 1 }, encoding: { theta: { field: 'n', type: 'quantitative' }, color: { field: 'g', type: 'nominal' } } };
+    const slices = darkLiteralColors(pie, FG, { background: BG });
+    assert.equal(slices.mark.stroke, 'rgba(20, 20, 20, 1)');
+    same(slices.encoding.color, pie.encoding.color);
+    const labels = darkLiteralColors({ layer: [
+        { mark: 'bar', encoding: { color: { value: '#3366FF' } } },
+        { mark: { type: 'text', color: 'white' } },
+        { mark: 'text', encoding: { color: { value: '#FFF' } } },
+    ] }, FG, { background: BG });
+    assert.equal(labels.layer[0].encoding.color.value, '#3366FF');
+    assert.equal(labels.layer[1].mark.color, 'rgba(20, 20, 20, 1)');
+    assert.equal(labels.layer[2].encoding.color.value, 'rgba(20, 20, 20, 1)');
+    const configured = darkLiteralColors({ mark: 'arc', config: { arc: { stroke: 'white' }, style: { band: { fill: '#E5E5E5' } } } }, FG, { background: BG });
+    assert.equal(configured.config.arc.stroke, 'rgba(20, 20, 20, 1)');
+    assert.equal(configured.config.style.band.fill, 'rgba(41, 41, 41, 1)');
+});
+
+test('finds the nearest background at least half opaque, or none', () => {
+    const page = load();
+    const outer = new FakeElement('div');
+    const inner = new FakeElement('div');
+    outer.appendChild(inner);
+    assert.equal(page.Phiz.colors.pageBackground(inner), null);
+    outer.background = 'rgba(24, 24, 27, 0.4)';
+    assert.equal(page.Phiz.colors.pageBackground(inner), null);
+    outer.background = 'rgb(24, 24, 27)';
+    same(page.Phiz.colors.pageBackground(inner), [24, 24, 27, 1]);
+    inner.background = 'rgba(255, 255, 255, 0.6)';
+    same(page.Phiz.colors.pageBackground(inner), [255, 255, 255, 0.6]);
 });
 
 test('maps literal greys in marks, value encodings, conditions, composite parts, and config', () => {
@@ -282,8 +332,8 @@ test('maps literal greys in marks, value encodings, conditions, composite parts,
 });
 
 // A [data-phiz] container in a page, drawn with a fake vega-embed that records what it was given.
-async function draw({ dark, spec, width = 688, options }) {
-    const page = load({ dark });
+async function draw({ dark, spec, width = 688, options, background = null }) {
+    const page = load({ dark, background });
     const { embed, specs } = fakeEmbed(70);
     const calls = [];
     page.Phiz.embed = (element, s, o) => { calls.push(o); return embed(element, s, o); };
@@ -313,6 +363,17 @@ test('a dark page draws literal greys in the dark text color, and the dark varia
     const layers = specs[0].vconcat[0].spec.layer;
     assert.equal(layers[0].mark.fill, 'rgba(228, 228, 231, 0.102)');
     assert.equal(layers[2].mark.color, 'rgba(228, 228, 231, 1)');
+    same(specs[0].config.style['phiz-band'], { color: '#FFFFFF', opacity: 0.16 });
+});
+
+test('a dark page with a background mixes literal greys from it toward the dark text color', async () => {
+    const spec = banded();
+    spec.vconcat[0].spec.layer.push({ mark: { type: 'arc', stroke: '#FFFFFF' } });
+    const { specs } = await draw({ dark: true, spec, background: 'rgb(24, 24, 27)' });
+    const layers = specs[0].vconcat[0].spec.layer;
+    assert.equal(layers[0].mark.fill, 'rgba(45, 45, 48, 1)');
+    assert.equal(layers[2].mark.color, 'rgba(228, 228, 231, 1)');
+    assert.equal(layers[3].mark.stroke, 'rgba(24, 24, 27, 1)');
     same(specs[0].config.style['phiz-band'], { color: '#FFFFFF', opacity: 0.16 });
 });
 
