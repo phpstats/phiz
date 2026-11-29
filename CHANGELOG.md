@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.6.7
+
+- An annotation in a faceted plot whose layers bring their own data, as R's plot descriptions do, draws in every panel. It read the faceted rows before and drew nothing. Edge-to-edge bands such as `annotate('rect', xmin: -INF, xmax: INF, ...)` now work in facets.
+- `facetWrap()` without `ncol` counts its panels from the layers' own rows when the plot has no data of its own. It counted none and stacked every panel in one column.
+
 ## v0.6.6
 
 - A discrete y axis puts its first level at the bottom, as ggplot2 does, for every geom and for a discrete x turned by `coordFlip()`. Vega-Lite puts it at the top. `tile()` already did this; it now shares the rule. A plot that sets `scaleY(reverse:)` or sorts y keeps its own order.
