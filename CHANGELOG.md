@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.6.8
 
 - A faceted chart fits its container in the browser. Vega-Lite gives facet panels a fixed width, so a three-panel chart overflowed a narrow page and its last panel was cut off. The loader now shares the width among the panels, drops columns of a `facetWrap()` on a narrow container, keeps panels near square, and redraws when the width changes. Facets inside a stack or with a caption fit too. A panel width set in pixels is kept, and `['fit' => false]` turns fitting off. See [Rendering](https://phiz.phpstats.org/docs/rendering.html#in-the-browser).
 - On a dark page, a literal grey, black, or white color on a layer keeps its light-page contrast: it becomes the mix of the page background and the dark text color, `B + (F - B) × (1 - v/255)` for a grey of level `v`. A `grey90` band drew as a bright slab and black text vanished; now the band is faint, black is the text color, and white is the background, so pie separators and white labels on bars still show. On a transparent page, a grey becomes the text color at alpha `1 - v/255`. Colors with a hue, scales, and schemes are unchanged, as are light pages and `theme('dark')` charts.
