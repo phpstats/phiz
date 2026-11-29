@@ -61,10 +61,11 @@ Function: [`coord_cartesian()`]{#coord_cartesian}.
     string $scales = 'fixed',
     array|string $labeller = 'value',
     array $header = [],
+    ?array $sort = null,
 ): Plot
 ```
 
-Small multiples wrapped into rows. scales: fixed, free, free_x, free_y. With several fields the panels are their combinations. labeller: 'both' labels panels "field: value", as ggplot2's label_both.
+Small multiples wrapped into rows. scales: fixed, free, free_x, free_y. With several fields the panels are their combinations. labeller: 'both' labels panels "field: value", as ggplot2's label_both. sort: the panels' values in order, as a factor's levels set them in ggplot2 (one facet field only); panels sort by value otherwise.
 
 Function: [`facet_wrap()`]{#facet_wrap}.
 
@@ -77,10 +78,11 @@ Function: [`facet_wrap()`]{#facet_wrap}.
     string $scales = 'fixed',
     array|string $labeller = 'value',
     array $header = [],
+    ?array $sort = null,
 ): Plot
 ```
 
-A grid of panels by rows and/or cols fields.
+A grid of panels by rows and/or cols fields. sort: each field's values in order, keyed by field, or a list for a grid with one field; panels sort by value otherwise.
 
 Function: [`facet_grid()`]{#facet_grid}.
 

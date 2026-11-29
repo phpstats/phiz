@@ -133,7 +133,7 @@
 | [`coord_fixed()`](reference-facets.qmd#coord_fixed), [`coord_equal()`](reference-facets.qmd#coord_equal) | [`->coordFixed()`](reference-facets.qmd#coord-fixed) | A fixed aspect ratio, as ggplot2's coord_fixed: one unit of y takes ratio times the length of one unit of x. |
 | [`coord_cartesian()`](reference-facets.qmd#coord_cartesian) | [`->coordCartesian()`](reference-facets.qmd#coord-cartesian) | Zooms to fixed domains, clipping marks outside them. |
 | [`facet_wrap()`](reference-facets.qmd#facet_wrap) | [`->facetWrap()`](reference-facets.qmd#facet-wrap) | Small multiples wrapped into rows. scales: fixed, free, free_x, free_y. |
-| [`facet_grid()`](reference-facets.qmd#facet_grid) | [`->facetGrid()`](reference-facets.qmd#facet-grid) | A grid of panels by rows and/or cols fields. |
+| [`facet_grid()`](reference-facets.qmd#facet_grid) | [`->facetGrid()`](reference-facets.qmd#facet-grid) | A grid of panels by rows and/or cols fields. sort: each field's values in order, keyed by field, or a list for a grid with one field; panels sort by value otherwise. |
 |  | [`Compose::beside()`](reference-facets.qmd#compose-beside) | Charts side by side in one row, as patchwork's p1 + p2 (a Vega-Lite hconcat). |
 |  | [`Compose::stack()`](reference-facets.qmd#compose-stack) | Charts stacked in one column, as patchwork's p1 / p2 (a Vega-Lite vconcat). |
 |  | [`Compose::grid()`](reference-facets.qmd#compose-grid) | A grid filled row by row with the given number of columns. |
