@@ -5,14 +5,14 @@
  *
  * The page is dark when <html> has the class dark, or, with the theme: 'auto' option, when the system prefers dark.
  * A dark page gets each spec's dark variant (usermeta.phiz.dark) merged over its config, literal grey, black, and white
- * mark colors in the page's text color, sequential schemes trimmed of their darkest end, faint points lifted, and dark
+ * mark colors mixed from the page's background toward its text color, sequential schemes trimmed of their darkest end, faint points lifted, and dark
  * tooltips. Charts redraw when the page switches.
  *
  * A faceted chart, alone or inside vconcat, hconcat, or concat, fits its container's width: its panels share the width
  * evenly, and the chart redraws 250 ms after the width stops changing. The fit: false option turns this off.
  *
- * The literal-grey rule and the facet fit are ports of framework-embed's js/src/chart-colors.js (commit 9d9aac0) and
- * js/src/chart-fit.js (commit 849905d), so phiz and framework-embed draw the same chart the same way. Change them
+ * The literal-grey rule and the facet fit are ports of framework-embed's js/src/chart-colors.js (commit 9ceb5f5, with
+ * pageBackground() and parseColor() from js/src/browser.js) and js/src/chart-fit.js (commit 849905d), so phiz and framework-embed draw the same chart the same way. Change them
  * together.
  */
 (function () {
@@ -63,9 +63,11 @@
   }
 
   // ---- Literal greys on a dark page (framework-embed js/src/chart-colors.js) ----
-  // A literal grey of level v (red = green = blue = v) becomes the page's text color with alpha (1 - v/255) times its
-  // own alpha, so it keeps its light-page contrast: grey90 is the text color at 10%, black is the text color, and white
-  // is transparent. Colors with any hue, scale ranges, and schemes encode data and are left alone.
+  // A literal grey of level v (red = green = blue = v) keeps its light-page contrast: it becomes the opaque mix
+  // B + (F - B) x (1 - v/255) of the page background B and the text color F, with its own alpha. grey90 is the
+  // background plus 10% of the text color, black is the text color, and white is the background, so pie separators
+  // stay gaps and white labels stay readable. Without a known background, a grey becomes the text color at alpha
+  // (1 - v/255) times its own alpha. Colors with any hue, scale ranges, and schemes encode data and are left alone.
   var NAMED_GREYS = { black: 0, dimgray: 105, dimgrey: 105, gray: 128, grey: 128, darkgray: 169, darkgrey: 169, silver: 192,
     lightgray: 211, lightgrey: 211, gainsboro: 220, whitesmoke: 245, white: 255 };
   var MARK_TYPES = ['mark', 'arc', 'area', 'bar', 'circle', 'geoshape', 'image', 'line', 'point', 'rect', 'rule', 'square',
@@ -121,60 +123,110 @@
     return null;
   }
 
-  // The color a literal grey becomes on a dark page whose text is foreground, or the value unchanged.
-  function darkGrey(value, foreground) {
+  function round3(n) { return Math.round(n * 1000) / 1000; }
+
+  // The color a literal grey becomes on a dark page whose text is foreground and whose background is background, or
+  // the value unchanged. With a background, the result is opaque but for the grey's own alpha; a foreground with alpha
+  // is first laid over the background. Without one (null, unreadable, or transparent), the grey becomes the
+  // foreground at the opacity that keeps its contrast.
+  function darkGrey(value, foreground, background) {
     var grey = greyLevel(value), fg = rgbaOf(foreground);
     if (grey === null || fg === null) return value;
-    var alpha = Math.round((1 - grey.level / 255) * grey.alpha * fg[3] * 1000) / 1000;
-    return 'rgba(' + fg[0] + ', ' + fg[1] + ', ' + fg[2] + ', ' + alpha + ')';
+    var share = 1 - grey.level / 255;
+    var bg = background === null || background === undefined ? null : rgbaOf(background);
+    if (bg === null || bg[3] === 0) return 'rgba(' + fg[0] + ', ' + fg[1] + ', ' + fg[2] + ', ' + round3(share * grey.alpha * fg[3]) + ')';
+    var mixed = [0, 1, 2].map(function (i) {
+      var text = bg[i] + (fg[i] - bg[i]) * fg[3];
+      return Math.round(bg[i] + (text - bg[i]) * share);
+    });
+    return 'rgba(' + mixed[0] + ', ' + mixed[1] + ', ' + mixed[2] + ', ' + round3(grey.alpha) + ')';
   }
 
   // Maps color, fill, and stroke on a mark definition or config block, and on the parts of composite marks.
-  function mapProperties(node, foreground) {
+  function mapProperties(node, colors) {
     if (!isObject(node)) return;
     Object.keys(node).forEach(function (key) {
       var item = node[key];
-      if (COLOR_PROPERTIES.indexOf(key) >= 0 && typeof item === 'string') node[key] = darkGrey(item, foreground);
-      else if (isObject(item) && key !== 'tooltip') mapProperties(item, foreground);
+      if (COLOR_PROPERTIES.indexOf(key) >= 0 && typeof item === 'string') node[key] = darkGrey(item, colors.foreground, colors.background);
+      else if (isObject(item) && key !== 'tooltip') mapProperties(item, colors);
     });
   }
 
   // Maps the value of color, fill, and stroke channels, and of their conditions.
-  function mapEncoding(encoding, foreground) {
+  function mapEncoding(encoding, colors) {
     if (!encoding || typeof encoding !== 'object') return;
     COLOR_PROPERTIES.forEach(function (name) {
       var definition = encoding[name];
       if (!definition || typeof definition !== 'object') return;
-      if (typeof definition.value === 'string') definition.value = darkGrey(definition.value, foreground);
+      if (typeof definition.value === 'string') definition.value = darkGrey(definition.value, colors.foreground, colors.background);
       [].concat(definition.condition).forEach(function (condition) {
-        if (condition && typeof condition === 'object' && typeof condition.value === 'string') condition.value = darkGrey(condition.value, foreground);
+        if (condition && typeof condition === 'object' && typeof condition.value === 'string') condition.value = darkGrey(condition.value, colors.foreground, colors.background);
       });
     });
   }
 
-  function mapView(node, foreground, depth) {
+  function mapView(node, colors, depth) {
     if (depth > 64 || !node || typeof node !== 'object') return;
-    if (Array.isArray(node)) { node.forEach(function (item) { mapView(item, foreground, depth + 1); }); return; }
+    if (Array.isArray(node)) { node.forEach(function (item) { mapView(item, colors, depth + 1); }); return; }
     Object.keys(node).forEach(function (key) {
       if (SKIP.indexOf(key) >= 0) return;
-      if (key === 'mark') mapProperties(node[key], foreground);
-      else if (key === 'encoding') mapEncoding(node[key], foreground);
-      else mapView(node[key], foreground, depth + 1);
+      if (key === 'mark') mapProperties(node[key], colors);
+      else if (key === 'encoding') mapEncoding(node[key], colors);
+      else mapView(node[key], colors, depth + 1);
     });
   }
 
   // A copy of a Vega-Lite spec for a dark page, with literal greys in marks, value encodings, and, unless
-  // options.config is false, the config's mark defaults and named styles drawn in the foreground color.
+  // options.config is false, the config's mark defaults and named styles mixed from options.background (the page's
+  // background, when known) toward the foreground color.
   function darkLiteralColors(spec, foreground, options) {
     if (!isObject(spec) || rgbaOf(foreground) === null) return spec;
+    var colors = { foreground: foreground, background: options && options.background !== undefined ? options.background : null };
     var copy = JSON.parse(JSON.stringify(spec));
-    mapView(copy, foreground, 0);
+    mapView(copy, colors, 0);
     if (!(options && options.config === false) && isObject(copy.config)) {
-      MARK_TYPES.forEach(function (type) { mapProperties(copy.config[type], foreground); });
+      MARK_TYPES.forEach(function (type) { mapProperties(copy.config[type], colors); });
       var styles = copy.config.style || {};
-      Object.keys(styles).forEach(function (name) { mapProperties(styles[name], foreground); });
+      Object.keys(styles).forEach(function (name) { mapProperties(styles[name], colors); });
     }
     return copy;
+  }
+
+  // [r, g, b, alpha] for a computed CSS color, or null (framework-embed js/src/browser.js parseColor).
+  function parseColor(value) {
+    if (typeof value !== 'string' || value === '') return null;
+    var rgb = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)(?:[\s,/]+([\d.]+%?))?\s*\)$/i.exec(value.trim());
+    if (rgb) {
+      var alpha = rgb[4] === undefined ? 1 : /%$/.test(rgb[4]) ? parseFloat(rgb[4]) / 100 : parseFloat(rgb[4]);
+      return [Number(rgb[1]), Number(rgb[2]), Number(rgb[3]), alpha];
+    }
+    if (value.trim() === 'transparent') return [0, 0, 0, 0];
+    // Other syntaxes (color(), oklch(), color-mix()) resolve through a 1x1 canvas.
+    try {
+      var canvas = document.createElement('canvas');
+      canvas.width = 1;
+      canvas.height = 1;
+      var context = canvas.getContext('2d', { willReadFrequently: true });
+      if (!context) return null;
+      context.fillStyle = value;
+      context.fillRect(0, 0, 1, 1);
+      var d = context.getImageData(0, 0, 1, 1).data;
+      // getImageData returns un-premultiplied channels.
+      return d[3] === 0 ? [0, 0, 0, 0] : [d[0], d[1], d[2], Math.round((d[3] / 255) * 1000) / 1000];
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // The nearest background behind an element that is at least half opaque, as [r, g, b, alpha], or null
+  // (framework-embed js/src/browser.js pageBackground).
+  function pageBackground(element) {
+    for (var node = element; node && node.nodeType === 1; node = node.parentElement) {
+      var style = typeof getComputedStyle === 'function' ? getComputedStyle(node) : null;
+      var color = parseColor(style ? style.backgroundColor : null);
+      if (color && color[3] >= 0.5) return color;
+    }
+    return null;
   }
 
   // ---- Facets that fit their container (framework-embed js/src/chart-fit.js) ----
@@ -448,7 +500,10 @@
       if (variant) {
         // Literal greys the author set follow the page's text color; the dark variant then sets phiz's own colors.
         var text = variant.title && variant.title.color;
-        spec = darkLiteralColors(spec, rgbaOf(text) ? text : DARK_TEXT);
+        var background = pageBackground(el);
+        spec = darkLiteralColors(spec, rgbaOf(text) ? text : DARK_TEXT, {
+          background: background ? 'rgb(' + background[0] + ', ' + background[1] + ', ' + background[2] + ')' : null
+        });
         spec.config = merge(spec.config, variant);
         darken(spec);
       }
@@ -535,7 +590,7 @@
     view: function (el) { var s = views.get(el); return s ? s.view : null; },
     // The rules behind the fit and the dark colors, for tests and for pages that draw Vega-Lite themselves.
     fit: { FIT: FIT, facetLayout: facetLayout, fitPlan: fitPlan, fittedSpec: fittedSpec, heightFor: heightFor, fitChart: fitChart },
-    colors: { greyLevel: greyLevel, darkGrey: darkGrey, darkLiteralColors: darkLiteralColors }
+    colors: { greyLevel: greyLevel, darkGrey: darkGrey, darkLiteralColors: darkLiteralColors, parseColor: parseColor, pageBackground: pageBackground }
   };
 
   new MutationObserver(function (mutations) {

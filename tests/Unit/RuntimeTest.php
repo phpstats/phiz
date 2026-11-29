@@ -24,9 +24,9 @@ function runtimeNode(): ?string
 }
 
 /** What the runtime makes of a compiled spec at a container width. */
-function runtimeProbe(array $spec, int $width = 688): array
+function runtimeProbe(array $spec, int $width = 688, string $background = ''): array
 {
-    $process = proc_open([runtimeNode(), dirname(__DIR__).'/js/probe.mjs', (string) $width], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
+    $process = proc_open([runtimeNode(), dirname(__DIR__).'/js/probe.mjs', (string) $width, $background], [['pipe', 'r'], ['pipe', 'w'], ['pipe', 'w']], $pipes);
     fwrite($pipes[0], json_encode($spec, JSON_UNESCAPED_SLASHES));
     fclose($pipes[0]);
     $out = stream_get_contents($pipes[1]);
@@ -91,6 +91,24 @@ it('draws a compiled grey band and black text in the dark text color on a dark p
     expect($rect['fill'])->toBe('rgba(228, 228, 231, 0.102)')
         ->and($text['color'] ?? $text['fill'] ?? null)->toBe('rgba(228, 228, 231, 1)')
         ->and($dark['usermeta'])->toBe($spec['usermeta']);
+});
+
+it('mixes compiled greys from a dark page background toward the dark text color', function () {
+    $dark = runtimeProbe(bandedFacet()->toArray(), 688, 'rgb(24, 24, 27)')['dark'];
+    $marks = array_map(fn ($layer) => $layer['mark'], $dark['vconcat'][0]['spec']['layer']);
+    $rect = array_values(array_filter($marks, fn ($m) => $m['type'] === 'rect'))[0];
+    $text = array_values(array_filter($marks, fn ($m) => $m['type'] === 'text'))[0];
+    expect($rect['fill'])->toBe('rgba(45, 45, 48, 1)')
+        ->and($text['color'] ?? $text['fill'] ?? null)->toBe('rgba(228, 228, 231, 1)');
+});
+
+it('keeps a compiled rose chart\'s white separators as gaps in the page background', function () {
+    $pie = Plot::of([['g' => 'a', 'n' => 3], ['g' => 'b', 'n' => 5], ['g' => 'c', 'n' => 2]])->aes(x: 'g', y: 'n', fill: 'g')->col()->coordPolar();
+    $spec = $pie->toArray();
+    expect($spec['mark']['stroke'])->toBe('#FFFFFF');
+    $dark = runtimeProbe($spec, 688, 'rgb(24, 24, 27)')['dark'];
+    expect($dark['mark']['stroke'])->toBe('rgba(24, 24, 27, 1)')
+        ->and(runtimeProbe($spec)['dark']['mark']['stroke'])->toBe('rgba(228, 228, 231, 0)');
 });
 
 it('ships the fit and the dark greys in the inline script', function () {
